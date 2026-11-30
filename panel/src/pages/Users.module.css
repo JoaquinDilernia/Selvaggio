@@ -30,13 +30,16 @@
 }
 
 .body {
-  padding: var(--space-6) var(--space-8);
+  padding: var(--space-6) var(--space-8) 48px;
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
-  overflow-y: auto;
-  max-width: 800px;
+  width: 100%;
+  max-width: 1180px;
+  box-sizing: border-box;
 }
+/* Sin esto la tabla (overflow: hidden) se achicaba y cortaba la lista. */
+.body > * { flex-shrink: 0; }
 
 .errorBanner {
   padding: var(--space-3) var(--space-4);
@@ -153,7 +156,7 @@
 
 .tableHead {
   display: grid;
-  grid-template-columns: 2fr 2fr 1.5fr 1fr;
+  grid-template-columns: minmax(180px, 1.2fr) minmax(200px, 1.3fr) minmax(220px, 2fr) auto;
   gap: var(--space-3);
   padding: var(--space-2) var(--space-5);
   background: var(--color-surface-alt);
@@ -167,7 +170,7 @@
 
 .tableRow {
   display: grid;
-  grid-template-columns: 2fr 2fr 1.5fr 1fr;
+  grid-template-columns: minmax(180px, 1.2fr) minmax(200px, 1.3fr) minmax(220px, 2fr) auto;
   gap: var(--space-3);
   align-items: center;
   padding: var(--space-3) var(--space-5);
@@ -428,4 +431,46 @@
   font-weight: 600;
   background: #f5e8f0;
   color: var(--color-primary);
+}
+
+/* ---- Buscador ---- */
+.toolbar { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
+.search { flex: 1; min-width: 220px; max-width: 420px; }
+
+/* ---- Formulario como ventana ---- */
+.modalBack {
+  position: fixed; inset: 0; z-index: 200;
+  background: rgba(20, 12, 16, 0.45);
+  display: flex; align-items: flex-start; justify-content: center;
+  padding: 4vh var(--space-4);
+  overflow-y: auto;
+}
+.modal { position: relative; width: 100%; max-width: 720px; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+.modalClose {
+  position: absolute; top: 12px; right: 12px;
+  width: 32px; height: 32px; border-radius: 50%;
+  border: 1px solid var(--color-border); background: var(--color-surface);
+  font-size: 20px; line-height: 1; cursor: pointer; color: var(--color-text-muted);
+}
+.modalClose:hover { background: var(--color-surface-hover); color: var(--color-text); }
+
+/* ---- Celular: cada usuario como tarjeta ---- */
+@media (max-width: 760px) {
+  .header { padding: var(--space-4); flex-wrap: wrap; }
+  .body { padding: var(--space-4) var(--space-3) var(--space-8); }
+  .tableHead { display: none; }
+  .tableRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "user actions" "email email" "role role";
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+  }
+  .tableRow > :nth-child(1) { grid-area: user; min-width: 0; }
+  .tableRow > :nth-child(2) { grid-area: email; overflow: hidden; text-overflow: ellipsis; }
+  .userEmail { display: block; font-size: var(--font-size-xs); }
+  .tableRow > :nth-child(3) { grid-area: role; }
+  .tableRow > :nth-child(4) { grid-area: actions; }
+  .fieldRow, .roleCards { grid-template-columns: 1fr; }
+  .modalBack { padding: 0; }
+  .modal { border-radius: 0; min-height: 100%; }
 }

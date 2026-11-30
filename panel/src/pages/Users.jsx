@@ -27,6 +27,7 @@ export default function Users() {
   const [form, setForm]             = useState(null);
   const [saving, setSaving]         = useState(false);
   const [error, setError]           = useState('');
+  const [buscar, setBuscar]         = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -55,6 +56,14 @@ export default function Users() {
   }
 
   function cancel() { setForm(null); setError(''); }
+
+  // El formulario se abre como ventana: Esc lo cierra.
+  useEffect(() => {
+    if (!form) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') cancel(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [form]);
 
   function setField(key, val) {
     setForm(p => ({ ...p, data: { ...p.data, [key]: val } }));
@@ -105,6 +114,9 @@ export default function Users() {
   }
 
   const areaName = id => areas.find(a => a.id === id)?.name ?? id;
+  const norm = (t) => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const q = norm(buscar.trim());
+  const visibles = !q ? users : users.filter(u => norm([u.name, u.email, ROLE_LABEL[u.role], ...(u.sectores ?? []).map(x => SECTOR_LABEL[x] ?? x)].join(' ')).includes(q));
 
   return (
     <div className={styles.page}>
@@ -119,10 +131,12 @@ export default function Users() {
       </header>
 
       <div className={styles.body}>
-        {error && <div className={styles.errorBanner}>{error}</div>}
+        {error && !form && <div className={styles.errorBanner}>{error}</div>}
 
         {form && (
-          <form className={styles.form} onSubmit={handleSubmit}>
+          <div className={styles.modalBack} onMouseDown={e => { if (e.target === e.currentTarget) cancel(); }}>
+          <form className={`${styles.form} ${styles.modal}`} onSubmit={handleSubmit} role="dialog" aria-modal="true">
+            <button type="button" className={styles.modalClose} onClick={cancel} aria-label="Cerrar">×</button>
             <h2 className={styles.formTitle}>
               {form.mode === 'create' ? 'Nuevo usuario' : `Editar: ${form.data.name}`}
             </h2>
@@ -268,6 +282,7 @@ export default function Users() {
             </div>
             )}
 
+            {error && <div className={styles.errorBanner}>{error}</div>}
             <div className={styles.formActions}>
               <button type="button" className={styles.btnSecondary} onClick={cancel}>Cancelar</button>
               <button type="submit" className={styles.btnPrimary} disabled={saving}>
@@ -275,6 +290,7 @@ export default function Users() {
               </button>
             </div>
           </form>
+          </div>
         )}
 
         {loading ? (
@@ -282,14 +298,22 @@ export default function Users() {
         ) : users.length === 0 ? (
           <p className={styles.empty}>No hay usuarios creados.</p>
         ) : (
+          <>
+          {users.length > 5 && (
+            <div className={styles.toolbar}>
+              <input className={`${styles.input} ${styles.search}`} type="search" placeholder="Buscar por nombre, email o sector…" value={buscar} onChange={e => setBuscar(e.target.value)} />
+              <span className={styles.hint}>{visibles.length} de {users.length} usuarios</span>
+            </div>
+          )}
           <div className={styles.table}>
             <div className={styles.tableHead}>
               <span>Nombre</span>
               <span>Email</span>
-              <span>Rol / sectores / áreas</span>
+              <span>Accesos</span>
               <span></span>
             </div>
-            {users.map(user => (
+            {visibles.length === 0 && <p className={styles.empty}>Nadie coincide con «{buscar}».</p>}
+            {visibles.map(user => (
               <div key={user.id} className={`${styles.tableRow} ${user.id === me?.id ? styles.rowMe : ''}`}>
                 <div className={styles.userInfo}>
                   <div className={styles.avatar}>{(user.name?.[0] ?? '?').toUpperCase()}</div>
@@ -300,9 +324,11 @@ export default function Users() {
                 </div>
                 <span className={styles.userEmail}>{user.email}</span>
                 <div className={styles.roleCell}>
-                  <span className={`${styles.roleBadge} ${ROLE_COLOR[user.role] ?? ''}`}>
-                    {ROLE_LABEL[user.role] ?? user.role}
-                  </span>
+                  {(user.role === 'admin' || (user.sectores ?? []).includes('bot')) && (
+                    <span className={`${styles.roleBadge} ${ROLE_COLOR[user.role] ?? ''}`} title={user.role === 'admin' ? 'Entra a todo' : 'Nivel dentro del bot'}>
+                      {ROLE_LABEL[user.role] ?? user.role}
+                    </span>
+                  )}
                   {user.role !== 'admin' && (user.sectores ?? []).map(x => (
                     <span key={x} className={styles.sectorTag}>{SECTOR_LABEL[x] ?? x}</span>
                   ))}
@@ -324,6 +350,7 @@ export default function Users() {
               </div>
             ))}
           </div>
+          </>
         )}
 
         <div className={styles.rolesGuide}>
