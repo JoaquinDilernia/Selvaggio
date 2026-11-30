@@ -47,7 +47,7 @@ export default function CavaLista({ lista, mostrarCarga = false }) {
               {mostrarCarga && <td className="cl-nowrap">{fecha(r.cargada)}</td>}
               <td>
                 {r.chatId
-                  ? <button type="button" className="cl-link" onClick={() => navigate(`/conversations?contact=${encodeURIComponent(r.chatId)}`)}>Ver chat</button>
+                  ? <button type="button" className="cl-link" onClick={() => navigate(`/conversations?open=${encodeURIComponent(r.chatId)}`)}>Ver chat</button>
                   : <span className="cl-sin">sin chat</span>}
               </td>
               <td>{r.comprobanteUrl ? <a className="cl-link" href={r.comprobanteUrl} target="_blank" rel="noreferrer">Comprobante</a> : '—'}</td>
