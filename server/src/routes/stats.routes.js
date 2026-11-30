@@ -6,7 +6,7 @@ import { requireAuth } from '../middleware/requireAuth.js';
 import { aggregateConversations, hadActivityInRange, arMidnight, fromArWallClock, toDate, isoDate, previousRange } from '../services/statsAggregate.js';
 import { waitingSummary } from '../services/waiting.js';
 import { resumirReservasBot } from '../services/botReservasStats.js';
-import { resumirCavaMensual, detalleCavaMes } from '../services/cavaMensual.js';
+import { resumirCavaMensual, detalleCavaMes, conChatDelBot } from '../services/cavaMensual.js';
 import { toWaContactId } from '../services/phone.js';
 
 const router = Router();
@@ -229,14 +229,7 @@ router.get('/cava-mensual/:mes', async (req, res) => {
     const db = getDb();
     const snap = await db.collection('selvaggio_reservas_cava').get();
     const lista = detalleCavaMes(snap.docs.map(d => ({ id: d.id, ...d.data() })), mes, tipo, isoDate(new Date()));
-    // ¿Ese teléfono tiene chat con el bot?
-    const ids = lista.map(r => r.contactId || toWaContactId(r.telefono));
-    const refs = [...new Set(ids.filter(Boolean))].map(id => db.collection('bot-selvaggio_conversations').doc(id));
-    const conChat = new Set(refs.length ? (await db.getAll(...refs)).filter(d => d.exists).map(d => d.id) : []);
-    res.json({
-      mes, tipo,
-      reservas: lista.map((r, i) => ({ ...r, telefono: undefined, chatId: conChat.has(ids[i]) ? ids[i] : null })),
-    });
+    res.json({ mes, tipo, reservas: await conChatDelBot(db, lista, toWaContactId) });
   } catch (err) {
     console.error('[stats/cava-mensual/:mes]', err);
     res.status(500).json({ error: err.message });

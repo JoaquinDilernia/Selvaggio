@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { authFetch, BASE_URL } from '../../../../lib/api';
+import CavaLista, { resumenOrigen } from '../../../../components/cava/CavaLista';
 import './CavaSection.css';
 
 // Bloque "La Cava": interés (web + chat), cierre, plata, tendencia y
@@ -68,10 +70,10 @@ function KpisCava({ actual, anterior, precioPersona }) {
       />
       <Kpi
         destacado
-        label="Reservas cerradas"
+        label="Reservas nuevas"
         valor={entero.format(a.reservasCava)}
         badge={variacion(a.reservasCava, p.reservasCava)}
-        sub={`${entero.format(a.personasCava)} personas`}
+        sub={`cargadas en estas fechas, para cualquier día · ${entero.format(a.personasCava)} personas`}
       />
       <Kpi
         destacado
@@ -208,6 +210,60 @@ function OcupacionCava({ ocupacion }) {
   );
 }
 
+// Las cavas del período, con la lista: las que se hicieron (por fecha del
+// evento), las que faltan y las reservas nuevas (por fecha de carga).
+const PESTANAS = [
+  ['realizadas', 'Se hicieron', 'cavas cuya fecha cae en este período y ya pasó'],
+  ['agendadas', 'Agendadas', 'cavas de este período que todavía no llegaron'],
+  ['reservadas', 'Reservas nuevas', 'cargadas en estas fechas, sea para el día que sea'],
+];
+
+function CavasDelPeriodo({ desde, hasta }) {
+  const [tab, setTab] = useState('realizadas');
+  const [listas, setListas] = useState(null);
+  const [error, setError] = useState(null);
+  useEffect(() => {
+    let vivo = true;
+    setListas(null); setError(null);
+    Promise.all(PESTANAS.map(([tipo]) =>
+      authFetch(`${BASE_URL}/api/gestion/cava/detalle?desde=${desde}&hasta=${hasta}&tipo=${tipo}`)
+        .then(r => { if (!r.ok) throw new Error(`Error ${r.status}`); return r.json(); })
+        .then(d => [tipo, d.reservas])))
+      .then(pares => { if (vivo) setListas(Object.fromEntries(pares)); })
+      .catch(err => { if (vivo) setError(err.message); });
+    return () => { vivo = false; };
+  }, [desde, hasta]);
+
+  const lista = listas?.[tab] ?? [];
+  const r = resumenOrigen(lista);
+  const nota = PESTANAS.find(p => p[0] === tab)[2];
+  return (
+    <div className="an-card an-cavas">
+      <div className="an-card__head">
+        <h3 className="an-card__titulo">Cavas del {fechaCorta(desde)} al {fechaCorta(hasta)}</h3>
+      </div>
+      <div className="an-cavas__tabs" role="tablist" aria-label="Qué cavas ver">
+        {PESTANAS.map(([id, label]) => (
+          <button key={id} type="button" role="tab" aria-selected={tab === id}
+            className={`an-cavas__tab${tab === id ? ' is-on' : ''}`} onClick={() => setTab(id)}>
+            {label}<b>{listas ? listas[id].length : '·'}</b>
+          </button>
+        ))}
+      </div>
+      {error ? <p className="an-card__nota">No se pudo cargar ({error}).</p>
+        : !listas ? <p className="an-card__nota">Cargando…</p>
+          : (
+            <>
+              <p className="an-card__nota an-cavas__resumen">
+                {nota}{lista.length > 0 && <> · <b>{r.personas}</b> personas · reservaron por la web <b>{r.web}</b> · por el bot <b>{r.bot}</b> · <b>{r.conChat}</b> hablaron con el bot</>}
+              </p>
+              <CavaLista lista={lista} mostrarCarga={tab === 'reservadas'} />
+            </>
+          )}
+    </div>
+  );
+}
+
 function CavaSection({ data }) {
   return (
     <section className="an-seccion">
@@ -216,6 +272,7 @@ function CavaSection({ data }) {
         <span className="an-card__nota">comparado con el período anterior del mismo largo</span>
       </div>
       <KpisCava actual={data.resumen.actual} anterior={data.resumen.anterior} precioPersona={data.precioPersonaCava} />
+      <CavasDelPeriodo desde={data.desde} hasta={data.hasta} />
       <div className="an-grid-2">
         <TendenciaCava tendencia={data.tendenciaCava} />
         <OcupacionCava ocupacion={data.ocupacionCava} />

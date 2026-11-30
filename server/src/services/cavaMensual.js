@@ -80,9 +80,24 @@ export function resumirCavaMensual(reservas, { hoy, atras = 12, adelante = 3 } =
  * Origen: las reservas de la web no guardan `origen`; las que cargó el bot sí.
  */
 export function detalleCavaMes(reservas, mes, tipo, hoy) {
+  const [y, m] = mes.split('-').map(Number);
+  const ultimo = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+  return detalleCavaRango(reservas, { desde: `${mes}-01`, hasta: ultimo }, tipo, hoy);
+}
+
+// Día 'YYYY-MM-DD' de la fecha de carga, en hora Argentina.
+function diaCargaAR(createdAt) {
+  const d = createdAt?.toDate ? createdAt.toDate() : createdAt ? new Date(createdAt) : null;
+  if (!d || Number.isNaN(d.getTime())) return null;
+  return new Date(d.getTime() - 3 * 3600000).toISOString().slice(0, 10);
+}
+
+/** Igual que detalleCavaMes pero para un rango de días (Gestión → Analytics). */
+export function detalleCavaRango(reservas, { desde, hasta }, tipo, hoy) {
+  const dentro = (f) => !!f && f >= desde && f <= hasta;
   const enMes = reservas.filter(r => {
-    if (tipo === 'reservadas') return mesCargaAR(r.createdAt) === mes;
-    if (mesDe(r.fecha) !== mes) return false;
+    if (tipo === 'reservadas') return dentro(diaCargaAR(r.createdAt));
+    if (!dentro(typeof r.fecha === 'string' ? r.fecha.slice(0, 10) : null)) return false;
     return tipo === 'agendadas' ? r.fecha >= hoy : r.fecha < hoy;
   });
   return enMes
@@ -101,4 +116,15 @@ export function detalleCavaMes(reservas, mes, tipo, hoy) {
       comentarios: r.comentarios ?? '',
     }))
     .sort((a, b) => (tipo === 'reservadas' ? String(a.cargada).localeCompare(String(b.cargada)) : String(a.fecha).localeCompare(String(b.fecha))));
+}
+
+/**
+ * Le agrega a cada reserva `chatId` si ese teléfono tiene conversación con el
+ * bot, y saca el teléfono de la respuesta.
+ */
+export async function conChatDelBot(db, lista, toWaContactId) {
+  const ids = lista.map(r => r.contactId || toWaContactId(r.telefono));
+  const refs = [...new Set(ids.filter(Boolean))].map(id => db.collection('bot-selvaggio_conversations').doc(id));
+  const existen = new Set(refs.length ? (await db.getAll(...refs)).filter(d => d.exists).map(d => d.id) : []);
+  return lista.map((r, i) => ({ ...r, telefono: undefined, chatId: existen.has(ids[i]) ? ids[i] : null }));
 }

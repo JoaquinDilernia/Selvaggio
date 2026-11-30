@@ -58,3 +58,16 @@ test('detalle del mes: realizadas por fecha del evento, reservadas por fecha de 
   assert.deepEqual(cargadas.map(r => r.nombre), ['Beto', 'Dani', 'Caro']);
   assert.equal(cargadas[2].importe, 975000);
 });
+
+test('detalle por rango de días (Analytics): realizadas dentro del rango y ya pasadas', async () => {
+  const { detalleCavaRango } = await import('./cavaMensual.js');
+  const rs = [
+    { id: 'a', fecha: '2026-11-06', createdAt: '2026-10-20T15:00:00.000Z' },
+    { id: 'b', fecha: '2026-11-27', createdAt: '2026-11-24T02:00:00.000Z' }, // 23/11 23 h en AR
+    { id: 'c', fecha: '2026-11-30', createdAt: '2026-11-25T15:00:00.000Z' },
+  ];
+  const rango = { desde: '2026-11-24', hasta: '2026-11-30' };
+  assert.deepEqual(detalleCavaRango(rs, rango, 'realizadas', hoy).map(r => r.id), ['b']);
+  assert.deepEqual(detalleCavaRango(rs, rango, 'agendadas', hoy).map(r => r.id), ['c']);
+  assert.deepEqual(detalleCavaRango(rs, rango, 'reservadas', hoy).map(r => r.id), ['c']); // b se cargó el 23 en AR
+});

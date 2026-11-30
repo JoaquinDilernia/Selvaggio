@@ -9,6 +9,7 @@ import { useFirstLoad } from '../hooks/useFirstLoad';
 import { avatarColor, initials } from '../lib/conversationView';
 import { delta, stackedDays } from '../lib/statsView';
 import styles from './Stats.module.css';
+import CavaLista, { resumenOrigen } from '../components/cava/CavaLista';
 
 const PERIODS = [
   { key: 'day',    label: 'Hoy' },
@@ -382,11 +383,9 @@ function NumCava({ n, on, onClick, bold }) {
 }
 
 const TITULO_DET = { realizadas: 'Cavas que se hicieron en', agendadas: 'Cavas agendadas para', reservadas: 'Reservas nuevas cargadas en' };
-const fFecha = (iso) => { if (!iso) return '—'; const [, m, d] = iso.slice(0, 10).split('-'); return `${d}/${m}`; };
 
 // Detalle de un mes de La Cava: quién, cuántos, por dónde reservó y su chat.
 function CavaDetalle({ mes, tipo, onClose }) {
-  const navigate = useNavigate();
   const [lista, setLista] = useState(null);
   const [error, setError] = useState(null);
   useEffect(() => {
@@ -396,39 +395,17 @@ function CavaDetalle({ mes, tipo, onClose }) {
       .then(d => setLista(d.reservas))
       .catch(err => setError(err.message));
   }, [mes, tipo]);
-  const porBot = lista?.filter(r => r.origen === 'bot').length ?? 0;
-  const conChat = lista?.filter(r => r.chatId).length ?? 0;
+  const r = lista ? resumenOrigen(lista) : null;
   return (
     <div className={styles.cavaDet}>
       <div className={styles.cavaDetHead}>
         <strong>{TITULO_DET[tipo]} {fmtMes(mes).toLowerCase()}</strong>
-        {lista && <small>{lista.length} · reservaron por la web {lista.length - porBot} · por el bot {porBot} · {conChat} hablaron con el bot</small>}
+        {r && <small>{r.total} · {r.personas} personas · reservaron por la web {r.web} · por el bot {r.bot} · {r.conChat} hablaron con el bot</small>}
         <button type="button" className={styles.cavaDetClose} onClick={onClose} aria-label="Cerrar detalle">×</button>
       </div>
       {error && <p className={styles.empty}>No se pudo cargar ({error}).</p>}
       {!lista && !error && <p className={styles.empty}>Cargando…</p>}
-      {lista?.length === 0 && <p className={styles.empty}>No hay cavas.</p>}
-      {lista?.length > 0 && (
-        <div className={styles.tableWrap}>
-          <table className={styles.table}>
-            <thead><tr><th>Fecha</th><th>Nombre</th><th>Personas</th><th>Total</th><th>Reservó por</th>{tipo === 'reservadas' && <th>Cargada</th>}<th>Chat</th><th>Comprobante</th></tr></thead>
-            <tbody>
-              {lista.map(r => (
-                <tr key={r.id}>
-                  <td>{fFecha(r.fecha)}{r.horario ? ` · ${r.horario}` : ''}</td>
-                  <td>{r.nombre || '—'}{r.comentarios ? <small className={styles.cavaComent}>{r.comentarios}</small> : null}</td>
-                  <td>{r.personas}</td>
-                  <td>{r.importe ? fmtMoney(r.importe) : '—'}</td>
-                  <td><span className={`${styles.cavaOrigen} ${r.origen === 'bot' ? styles.cavaOrigenBot : ''}`}>{r.origen === 'bot' ? 'Bot (WhatsApp)' : 'Web'}</span></td>
-                  {tipo === 'reservadas' && <td>{fFecha(r.cargada)}</td>}
-                  <td>{r.chatId ? <button type="button" className={styles.cavaLink} onClick={() => navigate(`/conversations?contact=${encodeURIComponent(r.chatId)}`)}>Ver chat</button> : <span className={styles.cavaSin}>sin chat</span>}</td>
-                  <td>{r.comprobanteUrl ? <a className={styles.cavaLink} href={r.comprobanteUrl} target="_blank" rel="noreferrer">Ver</a> : '—'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      {lista && <CavaLista lista={lista} mostrarCarga={tipo === 'reservadas'} />}
     </div>
   );
 }

@@ -1,0 +1,14 @@
+.cl-wrap { overflow-x: auto; background: #fff; border-radius: 8px; }
+.cl-tabla { width: 100%; border-collapse: collapse; font-size: 14px; }
+.cl-tabla th { text-align: left; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; opacity: .65; font-weight: 600; padding: 8px 10px; border-bottom: 1px solid rgba(0,0,0,.08); white-space: nowrap; }
+.cl-tabla td { padding: 9px 10px; border-bottom: 1px solid rgba(0,0,0,.06); vertical-align: top; }
+.cl-tabla tr:last-child td { border-bottom: 0; }
+.cl-num { text-align: right; font-variant-numeric: tabular-nums; }
+.cl-nowrap { white-space: nowrap; }
+.cl-sub { display: block; font-size: 12px; opacity: .65; max-width: 300px; }
+.cl-origen { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; background: #eee; white-space: nowrap; }
+.cl-origen--bot { background: #f3e6ee; color: #440a33; }
+.cl-link { background: none; border: 0; padding: 0; font: inherit; color: #440a33; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; white-space: nowrap; }
+.cl-link:focus-visible { outline: 2px solid #440a33; outline-offset: 2px; }
+.cl-sin { font-size: 12px; opacity: .5; }
+.cl-vacio { opacity: .7; padding: 10px 0; margin: 0; }

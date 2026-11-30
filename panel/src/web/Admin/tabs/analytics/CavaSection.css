@@ -110,3 +110,12 @@
 }
 @keyframes an-shimmer { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .an-skeleton span { animation: none; } }
+
+/* Cavas del período (lista) */
+.an-cavas { margin: 16px 0; }
+.an-cavas__tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 10px; }
+.an-cavas__tab { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--an-borde); border-radius: 999px; background: #fff; font: inherit; font-size: 13px; cursor: pointer; }
+.an-cavas__tab b { font-variant-numeric: tabular-nums; }
+.an-cavas__tab.is-on { background: #151113; color: #fff; border-color: #151113; }
+.an-cavas__tab:focus-visible { outline: 2px solid #440a33; outline-offset: 2px; }
+.an-cavas__resumen { margin: 0 0 10px; }
