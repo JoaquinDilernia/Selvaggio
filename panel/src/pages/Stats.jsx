@@ -279,7 +279,90 @@ function StatsBody({ data, botName, animate, qs }) {
       )}
 
       <BotReservasStats key={`res-${qs}`} periodQs={qs} botName={botName} />
+
+      <CavaMensual />
     </div>
+  );
+}
+
+const MESES_ES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+function fmtMes(ym) {
+  const [y, m] = ym.split('-').map(Number);
+  return `${MESES_ES[m - 1]} ${y}`;
+}
+
+// La Cava mes a mes: las que se hicieron (fecha del evento ya pasada) contra
+// las que se reservaron en el mes. No depende del período elegido arriba.
+function CavaMensual() {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    authFetch(BASE_URL + '/api/stats/cava-mensual')
+      .then(r => { if (!r.ok) throw new Error(`Error ${r.status}`); return r.json(); })
+      .then(setData)
+      .catch(err => setError(err.message));
+  }, []);
+
+  if (error) {
+    return (
+      <section className={styles.card}>
+        <h2 className={styles.cardTitle}>La Cava mes a mes</h2>
+        <p className={styles.empty}>No se pudo cargar ({error}).</p>
+      </section>
+    );
+  }
+  if (!data) return null;
+
+  const filas = [...data.meses].reverse(); // lo más nuevo arriba
+  const max = Math.max(1, ...data.meses.map(m => m.realizadas + m.agendadas));
+
+  return (
+    <section className={`${styles.card} anim-rise`} style={{ '--d': '760ms' }}>
+      <div className={styles.cardHead}>
+        <h2 className={styles.cardTitle}>La Cava mes a mes</h2>
+        <small>últimos 12 meses y próximos 3 · no depende del período de arriba</small>
+      </div>
+      <p className={styles.labelHint}>
+        <b>Realizadas</b>: cavas cuya fecha ya pasó, contadas en el mes en que se hicieron. <b>Agendadas</b>: las que todavía no llegaron.
+        {' '}<b>Reservadas en el mes</b>: las que se cargaron ese mes, sea para la fecha que sea.
+      </p>
+      <div className={styles.tiles}>
+        <div className={`${styles.tile} ${styles.tileFlat}`}>
+          <small>Cavas realizadas (12 meses)</small>
+          <div className={styles.tileRow}><strong>{data.totales.realizadas}</strong></div>
+          <span className={styles.tileSub}>{data.totales.personas} personas</span>
+        </div>
+        <div className={`${styles.tile} ${styles.tileFlat}`}>
+          <small>Reservas cargadas (12 meses)</small>
+          <div className={styles.tileRow}><strong>{data.totales.reservadas}</strong></div>
+        </div>
+      </div>
+      <div className={styles.tableWrap}>
+        <table className={styles.table}>
+          <thead>
+            <tr><th>Mes</th><th></th><th>Realizadas</th><th>Personas</th><th>Facturado*</th><th>Agendadas</th><th>Reservadas en el mes</th></tr>
+          </thead>
+          <tbody>
+            {filas.map(m => (
+              <tr key={m.mes} className={m.actual ? styles.cavaActual : undefined}>
+                <td>{fmtMes(m.mes)}{m.actual ? ' (este mes)' : ''}</td>
+                <td className={styles.cavaBarCell}>
+                  <span className={styles.cavaBar} style={{ width: `${(m.realizadas / max) * 100}%` }} title={`${m.realizadas} realizadas`} />
+                  <span className={`${styles.cavaBar} ${styles.cavaBarFut}`} style={{ width: `${(m.agendadas / max) * 100}%` }} title={`${m.agendadas} agendadas`} />
+                </td>
+                <td><b>{m.futuro ? '—' : m.realizadas}</b></td>
+                <td>{m.futuro ? '—' : m.personas}</td>
+                <td>{m.conImporte ? fmtMoney(m.importe) : '—'}{m.conImporte && m.conImporte < m.realizadas ? ` (${m.conImporte} de ${m.realizadas})` : ''}</td>
+                <td>{m.agendadas || '—'}</td>
+                <td>{m.reservadas}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className={styles.labelConvsMsg}>* Suma solo las reservas que tienen el precio guardado; cuando faltan, se aclara cuántas de las realizadas entran en el monto.</p>
+    </section>
   );
 }
 

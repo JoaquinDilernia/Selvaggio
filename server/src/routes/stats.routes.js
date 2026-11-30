@@ -6,6 +6,7 @@ import { requireAuth } from '../middleware/requireAuth.js';
 import { aggregateConversations, hadActivityInRange, arMidnight, fromArWallClock, toDate, isoDate, previousRange } from '../services/statsAggregate.js';
 import { waitingSummary } from '../services/waiting.js';
 import { resumirReservasBot } from '../services/botReservasStats.js';
+import { resumirCavaMensual } from '../services/cavaMensual.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -200,6 +201,19 @@ router.get('/reservas', async (req, res) => {
     res.json(resumirReservasBot(docs(mesasSnap), docs(twSnap), { startMs: start.getTime(), endMs: end.getTime() }));
   } catch (err) {
     console.error('[stats/reservas]', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// La Cava mes a mes (realizadas vs. reservadas), independiente del período
+// elegido: siempre los últimos 12 meses + los 3 próximos.
+router.get('/cava-mensual', async (req, res) => {
+  try {
+    const snap = await getDb().collection('selvaggio_reservas_cava').get();
+    const hoy = isoDate(new Date());
+    res.json(resumirCavaMensual(snap.docs.map(d => d.data()), { hoy }));
+  } catch (err) {
+    console.error('[stats/cava-mensual]', err);
     res.status(500).json({ error: err.message });
   }
 });
