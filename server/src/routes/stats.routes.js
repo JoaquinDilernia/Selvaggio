@@ -6,7 +6,8 @@ import { requireAuth } from '../middleware/requireAuth.js';
 import { aggregateConversations, hadActivityInRange, arMidnight, fromArWallClock, toDate, isoDate, previousRange } from '../services/statsAggregate.js';
 import { waitingSummary } from '../services/waiting.js';
 import { resumirReservasBot } from '../services/botReservasStats.js';
-import { resumirCavaMensual } from '../services/cavaMensual.js';
+import { resumirCavaMensual, detalleCavaMes } from '../services/cavaMensual.js';
+import { toWaContactId } from '../services/phone.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -214,6 +215,30 @@ router.get('/cava-mensual', async (req, res) => {
     res.json(resumirCavaMensual(snap.docs.map(d => d.data()), { hoy }));
   } catch (err) {
     console.error('[stats/cava-mensual]', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Detalle de un mes de La Cava: quién, cuántos, por dónde vino y su chat con
+// el bot (si el teléfono de la reserva habló alguna vez por WhatsApp).
+router.get('/cava-mensual/:mes', async (req, res) => {
+  try {
+    const { mes } = req.params;
+    const tipo = ['realizadas', 'agendadas', 'reservadas'].includes(req.query.tipo) ? req.query.tipo : 'realizadas';
+    if (!/^\d{4}-\d{2}$/.test(mes)) return res.status(400).json({ error: 'Mes inválido (YYYY-MM)' });
+    const db = getDb();
+    const snap = await db.collection('selvaggio_reservas_cava').get();
+    const lista = detalleCavaMes(snap.docs.map(d => ({ id: d.id, ...d.data() })), mes, tipo, isoDate(new Date()));
+    // ¿Ese teléfono tiene chat con el bot?
+    const ids = lista.map(r => r.contactId || toWaContactId(r.telefono));
+    const refs = [...new Set(ids.filter(Boolean))].map(id => db.collection('bot-selvaggio_conversations').doc(id));
+    const conChat = new Set(refs.length ? (await db.getAll(...refs)).filter(d => d.exists).map(d => d.id) : []);
+    res.json({
+      mes, tipo,
+      reservas: lista.map((r, i) => ({ ...r, telefono: undefined, chatId: conChat.has(ids[i]) ? ids[i] : null })),
+    });
+  } catch (err) {
+    console.error('[stats/cava-mensual/:mes]', err);
     res.status(500).json({ error: err.message });
   }
 });

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { authFetch, BASE_URL } from '../lib/api';
 import { useBrand } from '../contexts/BrandContext';
@@ -296,6 +296,8 @@ function fmtMes(ym) {
 function CavaMensual() {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
+  const [abierto, setAbierto] = useState(null); // { mes, tipo }
+  const ver = (mes, tipo) => setAbierto(a => (a?.mes === mes && a?.tipo === tipo ? null : { mes, tipo }));
 
   useEffect(() => {
     authFetch(BASE_URL + '/api/stats/cava-mensual')
@@ -324,45 +326,110 @@ function CavaMensual() {
         <small>últimos 12 meses y próximos 3 · no depende del período de arriba</small>
       </div>
       <p className={styles.labelHint}>
-        <b>Realizadas</b>: cavas cuya fecha ya pasó, contadas en el mes en que se hicieron. <b>Agendadas</b>: las que todavía no llegaron.
-        {' '}<b>Reservadas en el mes</b>: las que se cargaron ese mes, sea para la fecha que sea.
+        <b>Se hicieron</b>: cavas cuya fecha ya pasó, contadas en el mes del evento. <b>Agendadas</b>: las que todavía no llegaron.
+        {' '}<b>Reservas nuevas</b>: las que se cargaron ese mes, sea para la fecha que sea (por eso no coincide con las que se hicieron).
+        {' '}Tocá cualquier número para ver el detalle: quién, cuántos, por dónde reservó y su chat.
       </p>
       <div className={styles.tiles}>
         <div className={`${styles.tile} ${styles.tileFlat}`}>
-          <small>Cavas realizadas (12 meses)</small>
+          <small>Cavas que se hicieron (12 meses)</small>
           <div className={styles.tileRow}><strong>{data.totales.realizadas}</strong></div>
           <span className={styles.tileSub}>{data.totales.personas} personas</span>
         </div>
         <div className={`${styles.tile} ${styles.tileFlat}`}>
-          <small>Reservas cargadas (12 meses)</small>
+          <small>Reservas nuevas cargadas (12 meses)</small>
           <div className={styles.tileRow}><strong>{data.totales.reservadas}</strong></div>
         </div>
       </div>
       <div className={styles.tableWrap}>
         <table className={styles.table}>
           <thead>
-            <tr><th>Mes</th><th></th><th>Realizadas</th><th>Personas</th><th>Facturado*</th><th>Agendadas</th><th>Reservadas en el mes</th></tr>
+            <tr><th>Mes</th><th></th><th>Se hicieron</th><th>Personas</th><th>Facturado*</th><th>Agendadas</th><th>Reservas nuevas</th></tr>
           </thead>
           <tbody>
-            {filas.map(m => (
-              <tr key={m.mes} className={m.actual ? styles.cavaActual : undefined}>
+            {filas.map(m => (<Fragment key={m.mes}>
+              <tr className={m.actual ? styles.cavaActual : undefined}>
                 <td>{fmtMes(m.mes)}{m.actual ? ' (este mes)' : ''}</td>
                 <td className={styles.cavaBarCell}>
                   <span className={styles.cavaBar} style={{ width: `${(m.realizadas / max) * 100}%` }} title={`${m.realizadas} realizadas`} />
                   <span className={`${styles.cavaBar} ${styles.cavaBarFut}`} style={{ width: `${(m.agendadas / max) * 100}%` }} title={`${m.agendadas} agendadas`} />
                 </td>
-                <td><b>{m.futuro ? '—' : m.realizadas}</b></td>
+                <td>{m.futuro ? '—' : <NumCava n={m.realizadas} on={abierto?.mes === m.mes && abierto.tipo === 'realizadas'} onClick={() => ver(m.mes, 'realizadas')} bold />}</td>
                 <td>{m.futuro ? '—' : m.personas}</td>
                 <td>{m.conImporte ? fmtMoney(m.importe) : '—'}{m.conImporte && m.conImporte < m.realizadas ? ` (${m.conImporte} de ${m.realizadas})` : ''}</td>
-                <td>{m.agendadas || '—'}</td>
-                <td>{m.reservadas}</td>
+                <td>{m.agendadas ? <NumCava n={m.agendadas} on={abierto?.mes === m.mes && abierto.tipo === 'agendadas'} onClick={() => ver(m.mes, 'agendadas')} /> : '—'}</td>
+                <td><NumCava n={m.reservadas} on={abierto?.mes === m.mes && abierto.tipo === 'reservadas'} onClick={() => ver(m.mes, 'reservadas')} /></td>
               </tr>
-            ))}
+              {abierto?.mes === m.mes && (
+                <tr className={styles.cavaDetRow}><td colSpan={7}><CavaDetalle mes={m.mes} tipo={abierto.tipo} onClose={() => setAbierto(null)} /></td></tr>
+              )}
+            </Fragment>))}
           </tbody>
         </table>
       </div>
       <p className={styles.labelConvsMsg}>* Suma solo las reservas que tienen el precio guardado; cuando faltan, se aclara cuántas de las realizadas entran en el monto.</p>
     </section>
+  );
+}
+
+function NumCava({ n, on, onClick, bold }) {
+  if (!n) return <span>{n}</span>;
+  return (
+    <button type="button" className={`${styles.cavaNum} ${on ? styles.cavaNumOn : ''}`} onClick={onClick} aria-expanded={on} title="Ver detalle">
+      {bold ? <b>{n}</b> : n}
+    </button>
+  );
+}
+
+const TITULO_DET = { realizadas: 'Cavas que se hicieron en', agendadas: 'Cavas agendadas para', reservadas: 'Reservas nuevas cargadas en' };
+const fFecha = (iso) => { if (!iso) return '—'; const [, m, d] = iso.slice(0, 10).split('-'); return `${d}/${m}`; };
+
+// Detalle de un mes de La Cava: quién, cuántos, por dónde reservó y su chat.
+function CavaDetalle({ mes, tipo, onClose }) {
+  const navigate = useNavigate();
+  const [lista, setLista] = useState(null);
+  const [error, setError] = useState(null);
+  useEffect(() => {
+    setLista(null); setError(null);
+    authFetch(BASE_URL + `/api/stats/cava-mensual/${mes}?tipo=${tipo}`)
+      .then(r => { if (!r.ok) throw new Error(`Error ${r.status}`); return r.json(); })
+      .then(d => setLista(d.reservas))
+      .catch(err => setError(err.message));
+  }, [mes, tipo]);
+  const porBot = lista?.filter(r => r.origen === 'bot').length ?? 0;
+  const conChat = lista?.filter(r => r.chatId).length ?? 0;
+  return (
+    <div className={styles.cavaDet}>
+      <div className={styles.cavaDetHead}>
+        <strong>{TITULO_DET[tipo]} {fmtMes(mes).toLowerCase()}</strong>
+        {lista && <small>{lista.length} · reservaron por la web {lista.length - porBot} · por el bot {porBot} · {conChat} hablaron con el bot</small>}
+        <button type="button" className={styles.cavaDetClose} onClick={onClose} aria-label="Cerrar detalle">×</button>
+      </div>
+      {error && <p className={styles.empty}>No se pudo cargar ({error}).</p>}
+      {!lista && !error && <p className={styles.empty}>Cargando…</p>}
+      {lista?.length === 0 && <p className={styles.empty}>No hay cavas.</p>}
+      {lista?.length > 0 && (
+        <div className={styles.tableWrap}>
+          <table className={styles.table}>
+            <thead><tr><th>Fecha</th><th>Nombre</th><th>Personas</th><th>Total</th><th>Reservó por</th>{tipo === 'reservadas' && <th>Cargada</th>}<th>Chat</th><th>Comprobante</th></tr></thead>
+            <tbody>
+              {lista.map(r => (
+                <tr key={r.id}>
+                  <td>{fFecha(r.fecha)}{r.horario ? ` · ${r.horario}` : ''}</td>
+                  <td>{r.nombre || '—'}{r.comentarios ? <small className={styles.cavaComent}>{r.comentarios}</small> : null}</td>
+                  <td>{r.personas}</td>
+                  <td>{r.importe ? fmtMoney(r.importe) : '—'}</td>
+                  <td><span className={`${styles.cavaOrigen} ${r.origen === 'bot' ? styles.cavaOrigenBot : ''}`}>{r.origen === 'bot' ? 'Bot (WhatsApp)' : 'Web'}</span></td>
+                  {tipo === 'reservadas' && <td>{fFecha(r.cargada)}</td>}
+                  <td>{r.chatId ? <button type="button" className={styles.cavaLink} onClick={() => navigate(`/conversations?contact=${encodeURIComponent(r.chatId)}`)}>Ver chat</button> : <span className={styles.cavaSin}>sin chat</span>}</td>
+                  <td>{r.comprobanteUrl ? <a className={styles.cavaLink} href={r.comprobanteUrl} target="_blank" rel="noreferrer">Ver</a> : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
   );
 }
 

@@ -40,3 +40,21 @@ test('importe con precioPersona cuando no hay total', () => {
   const r = resumirCavaMensual([{ fecha: '2026-11-03', createdAt: '2026-11-01T12:00:00Z', cantidadPersonas: 10, precioPersona: 65000 }], { hoy });
   assert.equal(r.meses.find(m => m.mes === '2026-11').importe, 650000);
 });
+
+test('detalle del mes: realizadas por fecha del evento, reservadas por fecha de carga, origen web/bot', async () => {
+  const { detalleCavaMes } = await import('./cavaMensual.js');
+  const rs = [
+    { id: 'a', nombre: 'Ana', fecha: '2026-11-06', createdAt: '2026-10-20T15:00:00.000Z', cantidadPersonas: 12 },
+    { id: 'b', nombre: 'Beto', fecha: '2026-11-21', createdAt: '2026-11-02T15:00:00.000Z', cantidadPersonas: 11, origen: 'bot', contactId: '5491100000000' },
+    { id: 'c', nombre: 'Caro', fecha: '2026-12-12', createdAt: '2026-11-25T15:00:00.000Z', cantidadPersonas: 15, total: 975000 },
+    { id: 'd', nombre: 'Dani', fecha: '2026-11-30', createdAt: '2026-11-10T15:00:00.000Z', cantidadPersonas: 20 },
+  ];
+  const hechas = detalleCavaMes(rs, '2026-11', 'realizadas', hoy);
+  assert.deepEqual(hechas.map(r => r.nombre), ['Ana', 'Beto']);
+  assert.deepEqual(hechas.map(r => r.origen), ['web', 'bot']);
+  assert.equal(hechas[1].contactId, '5491100000000');
+  assert.deepEqual(detalleCavaMes(rs, '2026-11', 'agendadas', hoy).map(r => r.nombre), ['Dani']);
+  const cargadas = detalleCavaMes(rs, '2026-11', 'reservadas', hoy);
+  assert.deepEqual(cargadas.map(r => r.nombre), ['Beto', 'Dani', 'Caro']);
+  assert.equal(cargadas[2].importe, 975000);
+});

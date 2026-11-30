@@ -404,3 +404,20 @@
 .cavaBarCell { width: 22%; min-width: 90px; white-space: nowrap; }
 .cavaBar { display: inline-block; height: 8px; border-radius: 4px; background: var(--brand); vertical-align: middle; }
 .cavaBarFut { background: color-mix(in srgb, var(--brand) 30%, white); }
+
+/* La Cava: números con detalle */
+.cavaNum { background: none; border: 1px solid transparent; border-radius: 6px; padding: 2px 8px; font: inherit; color: var(--brand); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.cavaNum:hover { background: var(--soft); }
+.cavaNum:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+.cavaNumOn { background: var(--brand); color: #fff; text-decoration: none; }
+.cavaDetRow > td { padding: 0 !important; background: var(--soft); }
+.cavaDet { padding: 12px 14px 14px; }
+.cavaDetHead { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.cavaDetHead small { opacity: .7; }
+.cavaDetClose { margin-left: auto; background: none; border: 0; font-size: 20px; line-height: 1; cursor: pointer; color: inherit; padding: 2px 6px; }
+.cavaDet table { background: #fff; border-radius: 8px; }
+.cavaOrigen { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; background: #eee; white-space: nowrap; }
+.cavaOrigenBot { background: color-mix(in srgb, var(--brand) 15%, white); color: var(--brand); }
+.cavaLink { background: none; border: 0; padding: 0; font: inherit; color: var(--brand); text-decoration: underline; cursor: pointer; white-space: nowrap; }
+.cavaSin { opacity: .6; font-size: 12px; }
+.cavaComent { display: block; opacity: .7; font-size: 12px; max-width: 280px; }

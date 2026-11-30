@@ -72,3 +72,33 @@ export function resumirCavaMensual(reservas, { hoy, atras = 12, adelante = 3 } =
     },
   };
 }
+
+/**
+ * Detalle de un mes: las cavas que se hicieron ese mes ('realizadas', por
+ * fecha del evento ya pasada), las que faltan ('agendadas') o las que se
+ * cargaron ese mes ('reservadas', por fecha de carga).
+ * Origen: las reservas de la web no guardan `origen`; las que cargó el bot sí.
+ */
+export function detalleCavaMes(reservas, mes, tipo, hoy) {
+  const enMes = reservas.filter(r => {
+    if (tipo === 'reservadas') return mesCargaAR(r.createdAt) === mes;
+    if (mesDe(r.fecha) !== mes) return false;
+    return tipo === 'agendadas' ? r.fecha >= hoy : r.fecha < hoy;
+  });
+  return enMes
+    .map(r => ({
+      id: r.id ?? null,
+      nombre: r.nombre ?? '',
+      fecha: r.fecha ?? null,
+      horario: r.horario ?? null,
+      personas: Number(r.cantidadPersonas) || 0,
+      importe: importe(r),
+      origen: r.origen === 'bot' ? 'bot' : 'web',
+      telefono: r.telefono ?? null,
+      comprobanteUrl: r.comprobanteUrl ?? null,
+      cargada: (() => { const d = r.createdAt?.toDate ? r.createdAt.toDate() : r.createdAt ? new Date(r.createdAt) : null; return d && !Number.isNaN(d.getTime()) ? d.toISOString() : null; })(),
+      contactId: r.contactId ?? null,
+      comentarios: r.comentarios ?? '',
+    }))
+    .sort((a, b) => (tipo === 'reservadas' ? String(a.cargada).localeCompare(String(b.cargada)) : String(a.fecha).localeCompare(String(b.fecha))));
+}
