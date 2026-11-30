@@ -25,6 +25,7 @@ import Hub           from './pages/Hub.jsx';
 import Reservas      from './pages/Reservas.jsx';
 
 import { tieneSector } from './lib/sectores';
+import Finanzas      from './finanzas/Finanzas.jsx';
 
 export default function App() {
   return (
@@ -85,6 +86,7 @@ function AppRoutes() {
 
         {/* Caja y cocina: pantalla completa, antes /#/caja y /#/cocina */}
         <Route path="/caja"   element={!agent ? <Navigate to="/login" replace /> : tieneSector(agent, 'caja') ? <Web.Caja /> : <Navigate to="/hub" replace />} />
+        <Route path="/finanzas" element={!agent ? <Navigate to="/login" replace /> : (tieneSector(agent, 'finanzas') || tieneSector(agent, 'finanzas_reportes')) ? <Finanzas /> : <Navigate to="/hub" replace />} />
         <Route path="/cocina" element={!agent ? <Navigate to="/login" replace /> : tieneSector(agent, 'cocina') ? <Web.Cocina /> : <Navigate to="/hub" replace />} />
 
         {/* Caja y cocina no tienen nada del bot: cualquier ruta del Layout los manda al Hub */}

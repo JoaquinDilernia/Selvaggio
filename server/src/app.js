@@ -27,6 +27,7 @@ import redirectRoutes from './routes/redirect.routes.js';
 import { publicReservasRouter, reservasRouter } from './routes/reservas.routes.js';
 import gestionRoutes from './routes/gestion.routes.js';
 import comandasRoutes from './routes/comandas.routes.js';
+import finanzasRoutes from './routes/finanzas.routes.js';
 import { asegurarPlantillaPedidoListo } from './services/comandas.service.js';
 import { iniciarSyncClientes } from './services/clientesSync.service.js';
 import { iniciarArchivoReservas } from './services/archivoReservas.service.js';
@@ -121,6 +122,7 @@ app.use('/api/gestion',       requireAuth, requireSector('gestion'), gestionRout
 app.use('/api/eventos-fijos', requireAuth, requireSector('contenido'), eventosFijosRoutes);
 app.use('/api/eventos',       requireAuth, requireSector('contenido'), eventosRoutes);
 app.use('/api/comandas',      requireAuth, requireSector('cocina'), comandasRoutes);
+app.use('/api/finanzas',      requireAuth, requireSector('finanzas', 'finanzas_reportes'), finanzasRoutes);
 app.use('/api/campaigns',     requireAuth, requireBotAccess, requireAtLeastAtencionCliente, campaignRoutes);
 
 // Health check

@@ -40,7 +40,13 @@ export default function Hub() {
       desc: 'Comandas en tiempo real.',
       to: '/cocina',
     },
-  ].filter(a => tieneSector(agent, a.key));
+    {
+      key: 'finanzas',
+      title: 'Finanzas',
+      desc: 'Control de gastos: carga con comprobante, cuenta corriente, resumen y comparativos por proveedor.',
+      to: '/finanzas',
+    },
+  ].filter(a => tieneSector(agent, a.key) || (a.key === 'finanzas' && tieneSector(agent, 'finanzas_reportes')));
 
   function open(a) {
     if (a.to) navigate(a.to);

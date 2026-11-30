@@ -14,7 +14,7 @@ export const VALID_ROLES = [...BOT_ROLES, 'caja', 'cocina'];
 // Sectores del panel a los que entra cada usuario (se eligen varios). El rol
 // queda para el nivel DENTRO del bot (operador / atención / admin). Admin
 // entra a todo. Usuarios viejos sin sectores guardados: se deducen del rol.
-export const SECTORES = ['bot', 'gestion', 'contenido', 'caja', 'cocina'];
+export const SECTORES = ['bot', 'gestion', 'contenido', 'caja', 'cocina', 'finanzas', 'finanzas_reportes'];
 const SECTORES_POR_ROL = {
   admin: SECTORES,
   atencion_cliente: ['bot', 'gestion'],
