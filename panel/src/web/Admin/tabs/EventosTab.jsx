@@ -4,6 +4,9 @@ import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { prepararImagen, METADATA_CACHE } from '../../utils/subirArchivos';
 import { db, storage } from '../../firebase/config';
 import { authFetch, BASE_URL } from '../../../lib/api';
+import { avisoSerie, fechasSerie, hoyAR } from '../../../lib/eventosFijos';
+
+const AVISO = { fontSize: 13, color: '#9a3412', background: '#fff1e6', border: '1px solid #f5c9a8', padding: '8px 12px', borderRadius: 6, margin: '0 0 12px' };
 
 const DIAS = ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados'];
 const FORM_VACIO = {
@@ -446,6 +449,13 @@ function EventosTab() {
               )}
             </div>
           )}
+          {!editando && form.repite !== '' && (() => {
+            const serie = { diaSemana: Number(form.repite), desde: form.fecha, hasta: form.hasta };
+            const a = avisoSerie(serie, hoyAR());
+            if (a) return <p style={AVISO}>⚠ {a}</p>;
+            const n = fechasSerie(serie, hoyAR(), 13).length;
+            return form.hasta ? <p style={{ fontSize: 12, color: '#6b635a', margin: '-4px 0 12px' }}>Se van a crear {n} {n === 1 ? 'fecha' : 'fechas'} en Próximos.</p> : null;
+          })()}
           {editando && eventos.find(e => e.id === editando)?.serieId && (
             <p style={{ fontSize: 13, color: '#8a5a00', background: '#fdf6ee', padding: '8px 12px', borderRadius: 6, margin: '0 0 12px' }}>
               🔁 Esta es una fecha de un evento fijo. Si la guardás, queda separada: los cambios que hagas después en el evento fijo (precio, seña, alias, horario) ya no se aplican a este día. Para cambiar todas las semanas, editá el evento fijo.
@@ -637,6 +647,7 @@ function EventosTab() {
                     {s.hasta ? `Hasta el ${formatFecha(s.hasta)}` : 'Sin fecha de fin'}
                     {s.esPago === true ? ` · 💲 ${s.precio}` : s.esPago === false ? ' · Gratis' : ''}
                   </p>
+                  {avisoSerie(s, hoyAR()) && <p style={{ ...AVISO, fontSize: 12, padding: '6px 10px', margin: '8px 0 0' }}>⚠ {avisoSerie(s, hoyAR())}</p>}
                   <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
                     <button className="btn-action btn-action--small" onClick={() => editarSerie(s)}>Editar</button>
                     <button className="btn-action btn-action--small btn-action--danger" onClick={() => eliminarSerie(s)}>Eliminar</button>
