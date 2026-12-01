@@ -5,6 +5,7 @@ import { getDb } from '../services/firebase.service.js';
 import { subirArchivo, borrarArchivo } from '../services/storage.service.js';
 import {
   catalogoDefault, normalizarGasto, normalizarPago, normalizarProveedor, gastoPublico, tiposDe, CC,
+  normalizarCierre, cierrePublico,
 } from '../services/finanzas.js';
 
 // Montado en app.js con requireAuth + sector finanzas o finanzas_reportes.
@@ -14,6 +15,7 @@ import {
 const router = Router();
 
 const GASTOS = 'selvaggio_finanzas_gastos';
+const CIERRES = 'selvaggio_finanzas_cierres';
 const catalogoRef = () => getDb().collection('selvaggio_finanzas_config').doc('catalogo');
 
 const esReportes = (agent) => agent?.role === 'admin' || (agent?.sectores ?? []).includes('finanzas_reportes');
@@ -32,11 +34,11 @@ async function leerCatalogo() {
   return { rubros: d.rubros ?? catalogoDefault().rubros, proveedores: d.proveedores ?? [] };
 }
 
-async function guardarComprobante(file) {
+async function guardarComprobante(file, carpeta = 'finanzas/comprobantes') {
   if (!file) return null;
   // multer deja originalname en latin1
   const nombre = Buffer.from(file.originalname, 'latin1').toString('utf8');
-  const { path, url } = await subirArchivo(file.buffer, { carpeta: 'finanzas/comprobantes', nombre, contentType: file.mimetype });
+  const { path, url } = await subirArchivo(file.buffer, { carpeta, nombre, contentType: file.mimetype });
   return { path, url, nombre, tipo: file.mimetype === 'application/pdf' ? 'pdf' : 'img' };
 }
 
@@ -160,7 +162,7 @@ router.patch('/gastos/:id', upload.single('comprobante'), async (req, res) => {
     if (error) return res.status(400).json({ error });
     const update = { ...gasto, editPor: quien(req.agent), editEn: admin.firestore.FieldValue.serverTimestamp() };
     // Si deja de ser cuenta corriente, ya no hay deuda pendiente.
-    if (gasto.pago !== CC) Object.assign(update, { pagado: false, fechaPago: '', pagoForma: '', pagoPor: '' });
+    if (gasto.pago !== CC) Object.assign(update, { pagado: false, fechaPago: '', pagoForma: '', pagoPor: '', pagoEn: null });
     const quitar = req.body?.quitarComprobante === '1' || req.body?.quitarComprobante === true;
     if (req.file || quitar) {
       update.comprobante = await guardarComprobante(req.file);
@@ -199,12 +201,69 @@ router.post('/gastos/pagar', async (req, res) => {
     const validos = snaps.filter(s => s.exists && !s.data().borrado && s.data().pago === CC && !s.data().pagado);
     if (!validos.length) return res.status(400).json({ error: 'Esas compras ya estaban pagadas o no son de cuenta corriente.' });
     const batch = db.batch();
-    validos.forEach(s => batch.update(s.ref, { pagado: true, fechaPago: pago.fecha, pagoForma: pago.forma, pagoPor: quien(req.agent) }));
+    validos.forEach(s => batch.update(s.ref, { pagado: true, fechaPago: pago.fecha, pagoForma: pago.forma, pagoPor: quien(req.agent), pagoEn: admin.firestore.FieldValue.serverTimestamp() }));
     await batch.commit();
     const fresh = await db.getAll(...validos.map(s => s.ref));
     res.json({ gastos: fresh.map(s => gastoPublico(s.id, s.data())) });
   } catch (err) {
     console.error('[finanzas/pagar]', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+/* ---------- Ingresos: cierre de caja del día ---------- */
+// Uno por fecha (el id del doc es la fecha). Lo carga cualquiera con acceso a
+// Finanzas; si ya existe, lo puede corregir quien lo cargó o administración.
+// La auditoría (por / editPor) la pone el server con el usuario logueado.
+
+router.get('/cierres', async (req, res) => {
+  try {
+    const snap = await getDb().collection(CIERRES).get();
+    res.json({ cierres: snap.docs.filter(d => !d.data().borrado).map(d => cierrePublico(d.id, d.data())) });
+  } catch (err) {
+    console.error('[finanzas/cierres]', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.put('/cierres/:fecha', upload.single('comprobante'), async (req, res) => {
+  try {
+    const { cierre, error } = normalizarCierre({ ...(req.body ?? {}), fecha: req.params.fecha });
+    if (error) return res.status(400).json({ error });
+    const ref = getDb().collection(CIERRES).doc(cierre.fecha);
+    const snap = await ref.get();
+    const previo = snap.exists && !snap.data().borrado ? snap.data() : null;
+    if (previo && !esReportes(req.agent) && previo.porId !== req.agent.id) {
+      return res.status(403).json({ error: `El cierre de ese día ya lo cargó ${previo.por || 'otra persona'}. Pedile a administración que lo corrija.` });
+    }
+    const now = admin.firestore.FieldValue.serverTimestamp();
+    const doc = { ...cierre };
+    if (previo) Object.assign(doc, { editPor: quien(req.agent), editEn: now });
+    else Object.assign(doc, { por: quien(req.agent), porId: req.agent.id, importado: false, creadoEn: now, editPor: '', editEn: null, borrado: false, comprobante: null });
+    const quitar = req.body?.quitarComprobante === '1';
+    if (req.file || quitar) {
+      doc.comprobante = await guardarComprobante(req.file, 'finanzas/cierres');
+      if (previo?.comprobante?.path) await borrarArchivo(previo.comprobante.path).catch(() => {});
+    }
+    await ref.set(doc, { merge: true });
+    const saved = await ref.get();
+    res.status(previo ? 200 : 201).json({ cierre: cierrePublico(ref.id, saved.data()), editado: !!previo });
+  } catch (err) {
+    console.error('[finanzas/cierres put]', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.delete('/cierres/:fecha', async (req, res) => {
+  try {
+    if (!esReportes(req.agent)) return res.status(403).json({ error: 'Solo administración puede borrar un cierre.' });
+    const ref = getDb().collection(CIERRES).doc(String(req.params.fecha));
+    const snap = await ref.get();
+    if (!snap.exists || snap.data().borrado) return res.status(404).json({ error: 'Ese cierre no existe.' });
+    await ref.update({ borrado: true, borradoPor: quien(req.agent), borradoEn: admin.firestore.FieldValue.serverTimestamp() });
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('[finanzas/cierres delete]', err);
     res.status(500).json({ error: err.message });
   }
 });

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Combo from './Combo';
+import Comprobante from './Comprobante';
 import { CC, FREE, PAGOS, fmtMonto, sumarDias, faltan, parseMonto } from './calc';
 import { finanzasApi } from './api';
 
@@ -98,25 +99,7 @@ export default function GastoForm({ f, set, idx, onCatalogo, archivo, setArchivo
         <textarea id="fz-desc" className="fz-input" rows={2} placeholder="Ej: burratinas x45 / brie x2" value={f.desc} onChange={(e) => cambiar('desc', e.target.value)} />
       </div>
 
-      <div className="fz-field fz-span">
-        <span className="fz-label">Comprobante · foto o PDF</span>
-        {archivo ? (
-          <div className="fz-file">
-            <span>📎 {archivo.name}</span>
-            <button type="button" className="fz-link" onClick={() => setArchivo(null)}>Quitar</button>
-          </div>
-        ) : comprobanteActual ? (
-          <div className="fz-file">
-            <a href={comprobanteActual.url} target="_blank" rel="noreferrer">📎 {comprobanteActual.nombre || 'Ver comprobante'}</a>
-            <button type="button" className="fz-link" onClick={onQuitarComprobante}>Quitar</button>
-          </div>
-        ) : (
-          <label className="fz-upload">
-            <input type="file" accept="image/*,application/pdf" onChange={(e) => setArchivo(e.target.files?.[0] ?? null)} />
-            Sacar foto o adjuntar archivo
-          </label>
-        )}
-      </div>
+      <Comprobante id="fz-comp" archivo={archivo} setArchivo={setArchivo} actual={comprobanteActual} onQuitarActual={onQuitarComprobante} />
     </div>
   );
 }

@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import GastoForm, { aGasto, faltanForm } from './GastoForm';
+import CierreForm from './CierreForm';
 import { finanzasApi } from './api';
 import { CC, FORMAS_PAGO_CC, fmt2, montoATexto, sum, sumarDias, dFmt } from './calc';
+
+const cuando = (iso) => new Date(iso).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' });
 
 function Modal({ titulo, onClose, children, ancho }) {
   const ref = useRef(null);
@@ -57,10 +60,15 @@ export function EditarGasto({ gasto, ctx, onClose, onSaved }) {
           archivo={archivo} setArchivo={setArchivo}
           comprobanteActual={quitar ? null : gasto.comprobante} onQuitarComprobante={() => setQuitar(true)} />
         <p className="fz-meta">
-          Cargó {gasto.por || '—'}{gasto.creadoEn && !gasto.importado ? ` el ${new Date(gasto.creadoEn).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' })}` : ''}
-          {gasto.editPor ? ` · última edición: ${gasto.editPor}` : ''}
-          {gasto.pagado && gasto.fechaPago ? ` · pagado el ${dFmt(gasto.fechaPago)} (${gasto.pagoForma})` : ''}
+          Cargó {gasto.por || '—'}{gasto.creadoEn && !gasto.importado ? ` el ${cuando(gasto.creadoEn)}` : ''}
+          {gasto.editPor ? ` · última edición: ${gasto.editPor}${gasto.editEn ? ` el ${cuando(gasto.editEn)}` : ''}` : ''}
+          {gasto.pagado && gasto.fechaPago ? ` · pagado el ${dFmt(gasto.fechaPago)} (${gasto.pagoForma})${gasto.pagoPor ? ` por ${gasto.pagoPor}` : ''}` : ''}
         </p>
+        {gasto.original && (
+          <p className="fz-meta">
+            Dato original ({gasto.original.hoja} fila {gasto.original.fila}): {[gasto.original.proveedor || 'sin proveedor', gasto.original.tipo || 'sin tipo', gasto.original.monto != null && gasto.original.monto !== '' ? fmt2(Number(gasto.original.monto) || 0) : 'sin monto', gasto.original.pago || 'sin forma de pago'].join(' · ')}
+          </p>
+        )}
         {estado.error && <p className="fz-msg is-err">{estado.error}</p>}
         <div className="fz-row fz-end">
           <button type="button" className="fz-btn" onClick={onClose}>Cancelar</button>
@@ -137,6 +145,38 @@ export function ConfirmarBorrado({ gasto, onClose, onDeleted }) {
           <button className="fz-btn is-danger" onClick={borrar} disabled={estado.guardando}>{estado.guardando ? 'Eliminando…' : 'Eliminar'}</button>
         </div>
       </div>
+    </Modal>
+  );
+}
+
+export function EditarCierre({ cierre, ctx, onClose, onSaved, onDeleted }) {
+  const [borrar, setBorrar] = useState({ confirmando: false, guardando: false, error: '' });
+  async function eliminar() {
+    setBorrar({ confirmando: true, guardando: true, error: '' });
+    try {
+      await finanzasApi.borrarCierre(cierre.fecha);
+      onDeleted(cierre.fecha);
+    } catch (err) {
+      setBorrar({ confirmando: true, guardando: false, error: err.message });
+    }
+  }
+  return (
+    <Modal titulo={`Cierre del ${dFmt(cierre.fecha)}/${cierre.fecha.slice(0, 4)}`} onClose={onClose} ancho={560}>
+      <CierreForm ctx={ctx} fechaInicial={cierre.fecha} onSaved={onSaved} enModal />
+      {ctx.reportes && (
+        <div className="fz-row fz-between fz-borde-top">
+          {borrar.confirmando ? (
+            <>
+              <span className="fz-sub">¿Eliminar el cierre de este día? Queda registrado quién lo borró.</span>
+              <div className="fz-row">
+                <button className="fz-btn" onClick={() => setBorrar({ confirmando: false, guardando: false, error: '' })}>No</button>
+                <button className="fz-btn is-danger" onClick={eliminar} disabled={borrar.guardando}>{borrar.guardando ? 'Eliminando…' : 'Sí, eliminar'}</button>
+              </div>
+            </>
+          ) : <button className="fz-link" onClick={() => setBorrar({ confirmando: true, guardando: false, error: '' })}>Eliminar este cierre</button>}
+        </div>
+      )}
+      {borrar.error && <p className="fz-msg is-err">{borrar.error}</p>}
     </Modal>
   );
 }

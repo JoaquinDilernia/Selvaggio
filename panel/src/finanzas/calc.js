@@ -202,7 +202,7 @@ export function totalesPorMes(gastos, meses, vista) {
 }
 
 /** Alertas del mes elegido contra el promedio de los 3 meses anteriores (al mismo día). */
-export function alertas(gastos, { mes, hoy, idx }) {
+export function alertas(gastos, { mes, hoy, idx, cierres = [] }) {
   const out = [];
   const all = conMonto(gastos);
   const N = ultimoDia(mes, hoy);
@@ -243,6 +243,12 @@ export function alertas(gastos, { mes, hoy, idx }) {
   if (inc) out.push({ nivel: 'ambar', tag: 'Datos incompletos', titulo: `${inc} ${inc === 1 ? 'gasto' : 'gastos'} con datos sin completar`, detalle: 'Completalos desde Movimientos para que los gráficos y comparativos sean exactos.', filtro: { estado: 'inc' } });
   const d = deuda(gastos, hoy);
   if (d.vencidas.length) out.push({ nivel: 'rojo', tag: 'Pagos vencidos', titulo: `${d.vencidas.length} ${d.vencidas.length === 1 ? 'compra a cuenta vencida' : 'compras a cuenta vencidas'}`, detalle: `Total ${fmt(d.totalVencido)} · ${[...new Set(d.vencidas.map((g) => g.proveedor))].join(', ')}`, filtro: { estado: 'pend' } });
+  const sc = diasSinCierre(cierres, mes, hoy);
+  if (sc === null && mes === hoy.slice(0, 7)) {
+    out.push({ nivel: 'ambar', tag: 'Cierres de caja', titulo: 'Todavía no se cargó ningún cierre de caja', detalle: 'Cargá la venta del día en Carga → Cierre del día para ver resultado y costo de mercadería.', ir: 'carga' });
+  } else if (sc?.length) {
+    out.push({ nivel: 'ambar', tag: 'Días sin cierre', titulo: `${sc.length} ${sc.length === 1 ? 'día' : 'días'} sin cierre de caja`, detalle: sc.slice(-8).map(dFmt).join(', ') + (sc.length > 8 ? '…' : ''), ir: 'carga' });
+  }
   return out;
 }
 
@@ -335,4 +341,61 @@ export function aCsv(gastos, idx) {
     g.pago, g.pago === CC ? (g.pagado ? 'Pagado' : 'Pendiente') : '', fechaLarga(g.vence), fechaLarga(g.fechaPago), g.desc, g.por, g.comprobante?.url || '',
   ]);
   return '﻿' + [cols, ...filas].map((f) => f.map(q).join(';')).join('\r\n');
+}
+
+/* ---------- Ingresos (cierres de caja diarios) ---------- */
+export const MEDIOS = [['efectivo', 'Efectivo'], ['tarjeta', 'Tarjeta'], ['qr', 'QR / Mercado Pago'], ['transferencia', 'Transferencia']];
+export const totalCierre = (c) => MEDIOS.reduce((a, [k]) => a + (Number(c?.[k]) || 0), 0);
+export const ventas = (cierres) => cierres.reduce((a, c) => a + (c.total || 0), 0);
+export const cierresDelMes = (cierres, ym) => cierres.filter((c) => c.fecha.slice(0, 7) === ym);
+
+/** Días (hasta ayer) sin cierre cargado en el mes. Cuenta desde el primer cierre de la historia. */
+export function diasSinCierre(cierres, ym, hoy) {
+  if (!cierres.length) return null;
+  const primero = cierres.reduce((m, c) => (c.fecha < m ? c.fecha : m), cierres[0].fecha);
+  const ayer = sumarDias(hoy, -1);
+  const fin = `${ym}-${pad(diasDelMes(ym))}` < ayer ? `${ym}-${pad(diasDelMes(ym))}` : ayer;
+  const hay = new Set(cierres.map((c) => c.fecha));
+  const out = [];
+  for (let d = primero > `${ym}-01` ? primero : `${ym}-01`; d <= fin; d = sumarDias(d, 1)) if (!hay.has(d)) out.push(d);
+  return out;
+}
+
+/** Ventas, resultado y costo de mercadería+bebidas del mes (si hay cierres). */
+export function resultadoMes(gastos, cierres, { mes, hoy, idx }) {
+  const cm = cierresDelMes(cierres, mes);
+  if (!cm.length) return null;
+  const v = ventas(cm);
+  const lista = delMes(conMonto(gastos), mes);
+  const g = sum(lista);
+  const cmv = sum(lista.filter((x) => ['Mercadería', 'Bebidas'].includes(idx.rubroOf(x))));
+  const ant = cierresDelMes(cierres, sumarMeses(mes, -1));
+  const enCurso = mes === hoy.slice(0, 7);
+  const dia = Number(hoy.slice(8, 10));
+  const corte = (l) => (enCurso ? l.filter((c) => Number(c.fecha.slice(8, 10)) <= dia) : l);
+  const vA = ventas(corte(cm)), vB = ventas(corte(ant));
+  const cub = cm.reduce((a, c) => a + (c.cubiertos || 0), 0);
+  return {
+    ventas: v, gastos: g, resultado: v - g, cmv, cmvPct: v ? (cmv / v) * 100 : null,
+    dias: cm.length, vsAnt: ant.length && vB ? ((vA - vB) / vB) * 100 : null,
+    cubiertos: cub, ticket: cub ? v / cub : null,
+  };
+}
+
+/** Ventas y gastos por mes (gráfico lado a lado). */
+export function ventasYGastosPorMes(gastos, cierres, meses, vista) {
+  const all = conMonto(gastos, vista);
+  return meses.map((ym) => {
+    const cm = cierresDelMes(cierres, ym);
+    return { ym, gastos: sum(delMes(all, ym)), ventas: cm.length ? ventas(cm) : null };
+  });
+}
+
+/** Ventas y resultado A vs. B, con el mismo corte de días que el comparativo de gastos. */
+export function compararVentas(cierres, { A, B, N, tA, tB }) {
+  const cut = (ym) => cierresDelMes(cierres, ym).filter((c) => Number(c.fecha.slice(8, 10)) <= N);
+  const cA = cut(A), cB = cut(B);
+  if (!cA.length && !cB.length) return null;
+  const vA = ventas(cA), vB = ventas(cB);
+  return { vA, vB, hayA: cA.length > 0, hayB: cB.length > 0, rA: vA - tA, rB: vB - tB, difPct: vB ? ((vA - vB) / vB) * 100 : null };
 }

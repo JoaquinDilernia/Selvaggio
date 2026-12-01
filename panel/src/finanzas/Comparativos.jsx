@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { comparar, nombreMes, sumarMeses, fmt, fmtK, pctTxt, signo } from './calc';
+import { comparar, compararVentas, nombreMes, sumarMeses, fmt, fmtK, pctTxt, signo } from './calc';
 import { Kpi } from './Resumen';
 
 const COL_A = '#a14482', COL_B = '#7d8c4a';
@@ -48,13 +48,15 @@ function Mov({ x, col }) {
 }
 
 export default function Comparativos({ ctx }) {
-  const { gastos, idx, hoy, meses } = ctx;
+  const { gastos, cierres, idx, hoy, meses } = ctx;
   const actual = hoy.slice(0, 7);
   const [A, setA] = useState(actual);
   const [B, setB] = useState(sumarMeses(actual, -1));
   const [mismos, setMismos] = useState(true);
   const [todas, setTodas] = useState(false);
   const c = comparar(gastos, { A, B, mismosDias: mismos, hoy, idx, meses });
+  const v = compararVentas(cierres, { A, B, N: c.N, tA: c.tA, tB: c.tB });
+  const res = (n) => (n < 0 ? '− ' : '') + fmt(Math.abs(n));
   const labA = nombreMes(A, { anio: true }), labB = nombreMes(B, { anio: true });
   const rango = mismos ? `Del 1 al ${c.N} de cada mes` : `Mes completo${A === actual || B === actual ? ` · ${nombreMes(actual).toLowerCase()} en curso (al ${Number(hoy.slice(8, 10))})` : ''}`;
   const opciones = [...meses].reverse();
@@ -90,6 +92,17 @@ export default function Comparativos({ ctx }) {
         <Kpi label={`Período B · ${labB}`} value={fmt(c.tB)} sub={rango} />
         <Kpi label="Diferencia A vs. B" value={signo(c.dif)} tono={c.dif > 0 ? 'malo' : 'bueno'} sub={`${pctTxt(c.difPct)}${c.dif > 0 ? ' (A gastó más)' : c.dif < 0 ? ' (A gastó menos)' : ''}`} />
       </div>
+
+      {v && (
+        <div className="fz-kpis is-ventas">
+          <Kpi label="Ventas A vs. B" value={`${fmt(v.vA)} / ${fmt(v.vB)}`}
+            sub={v.difPct === null ? (!v.hayA ? `${labA} sin cierres cargados` : `${labB} sin cierres cargados`) : `${pctTxt(v.difPct)} · ${rango}`}
+            tono={v.difPct === null ? '' : v.difPct >= 0 ? 'bueno' : 'malo'} />
+          <Kpi label={`Resultado · ${labA}`} value={v.hayA ? res(v.rA) : '—'} tono={v.hayA ? (v.rA >= 0 ? 'bueno' : 'malo') : ''} sub="Ventas − gastos" />
+          <Kpi label={`Resultado · ${labB}`} value={v.hayB ? res(v.rB) : '—'} tono={v.hayB ? (v.rB >= 0 ? 'bueno' : 'malo') : ''}
+            sub={v.hayA && v.hayB ? `Diferencia ${signo(v.rA - v.rB)}` : 'Ventas − gastos'} />
+        </div>
+      )}
 
       <div className="fz-grid2">
         <section className="fz-card">

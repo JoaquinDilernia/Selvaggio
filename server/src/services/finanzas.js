@@ -125,7 +125,6 @@ export function normalizarProveedor(input, catalogo) {
 
 /** Lo que se le devuelve al panel de cada gasto. */
 export function gastoPublico(id, d) {
-  const ts = (v) => (v?.toDate ? v.toDate().toISOString() : v ?? null);
   return {
     id,
     fecha: d.fecha,
@@ -139,6 +138,58 @@ export function gastoPublico(id, d) {
     fechaPago: d.fechaPago ?? '',
     pagoForma: d.pagoForma ?? '',
     pagoPor: d.pagoPor ?? '',
+    pagoEn: ts(d.pagoEn),
+    comprobante: d.comprobante ? { url: d.comprobante.url, nombre: d.comprobante.nombre, tipo: d.comprobante.tipo } : null,
+    por: d.por ?? '',
+    porId: d.porId ?? '',
+    importado: !!d.importado,
+    creadoEn: ts(d.creadoEn),
+    editPor: d.editPor ?? '',
+    editEn: ts(d.editEn),
+    // Valores tal cual venían en la planilla original (solo la base histórica).
+    original: d.original ?? null,
+  };
+}
+
+/* ---------- Ingresos: un cierre de caja por día ---------- */
+// selvaggio_finanzas_cierres/{YYYY-MM-DD}: el id es la fecha, así no puede
+// haber dos cierres del mismo día (guardar otra vez lo edita).
+
+export const MEDIOS_COBRO = [
+  ['efectivo', 'Efectivo'],
+  ['tarjeta', 'Tarjeta'],
+  ['qr', 'QR / Mercado Pago'],
+  ['transferencia', 'Transferencia'],
+];
+
+const montoValido = (v) => {
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0;
+};
+
+/** Valida el cierre del día. Devuelve { cierre } o { error }. */
+export function normalizarCierre(input) {
+  const fecha = texto(input.fecha, 10);
+  if (!ISO.test(fecha)) return { error: 'Ingresá la fecha del cierre.' };
+  const ventas = {};
+  for (const [k] of MEDIOS_COBRO) ventas[k] = montoValido(input[k]);
+  if (Object.values(ventas).some((v) => v > 1e10)) return { error: 'Un monto es demasiado grande.' };
+  const total = Math.round(Object.values(ventas).reduce((a, b) => a + b, 0) * 100) / 100;
+  let cubiertos = input.cubiertos === '' || input.cubiertos == null ? null : Math.trunc(Number(input.cubiertos));
+  if (cubiertos !== null && (!Number.isFinite(cubiertos) || cubiertos < 0)) cubiertos = null;
+  return { cierre: { fecha, ...ventas, total, cubiertos, obs: texto(input.obs, 500) } };
+}
+
+const ts = (v) => (v?.toDate ? v.toDate().toISOString() : v ?? null);
+
+export function cierrePublico(id, d) {
+  return {
+    id,
+    fecha: d.fecha ?? id,
+    ...Object.fromEntries(MEDIOS_COBRO.map(([k]) => [k, d[k] ?? 0])),
+    total: d.total ?? 0,
+    cubiertos: d.cubiertos ?? null,
+    obs: d.obs ?? '',
     comprobante: d.comprobante ? { url: d.comprobante.url, nombre: d.comprobante.nombre, tipo: d.comprobante.tipo } : null,
     por: d.por ?? '',
     porId: d.porId ?? '',

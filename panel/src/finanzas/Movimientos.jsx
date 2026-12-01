@@ -1,10 +1,84 @@
 import { useState } from 'react';
-import { filtrar, filtrosVacios } from './filtros';
-import { evolucion, faltan, pendiente, nombreMes, fmt, fmt2, fmtK, pctTxt, dFmt, fechaLarga, sum, CC, FREE, PAGOS } from './calc';
+import { filtrar, filtrosVacios, filtrarCierres } from './filtros';
+import { evolucion, faltan, pendiente, nombreMes, fmt, fmt2, fmtK, pctTxt, dFmt, fechaLarga, sum, ventas, CC, FREE, PAGOS, MEDIOS } from './calc';
+
+const cuando = (iso) => (iso ? new Date(iso).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' }) : '');
+
+function SelectorVista({ F, setFiltros }) {
+  const ver = (v) => setFiltros({ ...filtrosVacios(), mes: F.mes, ver: v });
+  return (
+    <div className="fz-seg fz-seg-mov" role="group" aria-label="Ver">
+      <button className={!F.ver ? 'is-on' : ''} onClick={() => ver('')}>Gastos</button>
+      <button className={F.ver === 'ingresos' ? 'is-on' : ''} onClick={() => ver('ingresos')}>Ingresos</button>
+    </div>
+  );
+}
+
+function Ingresos({ ctx }) {
+  const { cierres, meses, filtros: F, setFiltros } = ctx;
+  const set = (k) => (e) => setFiltros({ ...F, [k]: e.target.value });
+  const lista = filtrarCierres(cierres, F).sort((a, b) => b.fecha.localeCompare(a.fecha));
+  const porOpts = [...new Set(cierres.map((c) => c.por).filter(Boolean))].sort();
+  const tot = (k) => lista.reduce((a, c) => a + (c[k] || 0), 0);
+  const cub = tot('cubiertos');
+  return (
+    <div className="fz-stack">
+      <section className="fz-card">
+        <SelectorVista F={F} setFiltros={setFiltros} />
+        <div className="fz-card-head">
+          <h2>Ingresos · cierres de caja</h2>
+          <span className="fz-sub">{lista.length} {lista.length === 1 ? 'día' : 'días'} · <strong>{fmt2(ventas(lista))}</strong>{cub ? ` · ticket prom. ${fmt(ventas(lista) / cub)}` : ''}</span>
+        </div>
+        <div className="fz-filtros">
+          <div className="fz-field"><label htmlFor="fi-mes">Mes</label>
+            <select id="fi-mes" className="fz-input" value={F.mes} onChange={set('mes')}><option value="">Todos</option>{[...meses].reverse().map((m) => <option key={m} value={m}>{nombreMes(m, { anio: true })}</option>)}</select></div>
+          <div className="fz-field"><label htmlFor="fi-por">Cargado por</label>
+            <select id="fi-por" className="fz-input" value={F.por} onChange={set('por')}><option value="">Todos</option>{porOpts.map((p) => <option key={p}>{p}</option>)}</select></div>
+          <div className="fz-field"><label htmlFor="fi-txt">Buscar</label>
+            <input id="fi-txt" className="fz-input" placeholder="Observaciones" value={F.txt} onChange={set('txt')} /></div>
+        </div>
+      </section>
+      <section className="fz-card fz-sin-pad">
+        <div className="fz-tabla-wrap">
+          <table className="fz-tabla">
+            <thead><tr><th>Fecha</th>{MEDIOS.map(([k, l]) => <th key={k} className="num">{l}</th>)}<th className="num">Total</th><th className="num">Cubiertos</th><th>Observaciones</th><th>Cargado por</th><th><span className="fz-sr">Acciones</span></th></tr></thead>
+            <tbody>
+              {lista.map((c) => (
+                <tr key={c.fecha}>
+                  <td className="fz-nowrap">{fechaLarga(c.fecha)}</td>
+                  {MEDIOS.map(([k]) => <td key={k} className="num fz-nowrap">{c[k] ? fmt2(c[k]) : '—'}</td>)}
+                  <td className="num fz-nowrap"><strong>{fmt2(c.total)}</strong></td>
+                  <td className="num">{c.cubiertos ?? '—'}</td>
+                  <td className="fz-desc">{c.obs || '—'}{c.comprobante && <a className="fz-link fz-block" href={c.comprobante.url} target="_blank" rel="noreferrer">📎 Comprobante</a>}</td>
+                  <td>
+                    {c.por || '—'}<small className="fz-sub fz-block">{cuando(c.creadoEn)}</small>
+                    {c.editPor && <small className="fz-sub fz-block">editó {c.editPor} · {cuando(c.editEn)}</small>}
+                  </td>
+                  <td className="fz-nowrap">
+                    <button className="fz-icono" onClick={() => ctx.editarCierre(c)} title={ctx.reportes || c.porId === ctx.agent?.id ? 'Editar' : 'Ver'} aria-label="Abrir cierre">✎</button>
+                  </td>
+                </tr>
+              ))}
+              {!lista.length && <tr><td colSpan={10} className="fz-vacio">{cierres.length ? 'No hay cierres con estos filtros.' : 'Todavía no se cargó ningún cierre. Se cargan en Carga → Cierre del día.'}</td></tr>}
+            </tbody>
+            {lista.length > 1 && (
+              <tfoot><tr><th>Total</th>{MEDIOS.map(([k]) => <th key={k} className="num fz-nowrap">{fmt2(tot(k))}</th>)}<th className="num fz-nowrap">{fmt2(ventas(lista))}</th><th className="num">{cub || '—'}</th><th colSpan={3} /></tr></tfoot>
+            )}
+          </table>
+        </div>
+      </section>
+    </div>
+  );
+}
 
 const POR_PAGINA = 100;
 
 export default function Movimientos({ ctx }) {
+  if (ctx.filtros.ver === 'ingresos') return <Ingresos ctx={ctx} />;
+  return <Gastos ctx={ctx} />;
+}
+
+function Gastos({ ctx }) {
   const { gastos, idx, meses, filtros: F, setFiltros } = ctx;
   const [pagina, setPagina] = useState(1);
   const set = (k) => (e) => { setFiltros({ ...F, [k]: e.target.value }); setPagina(1); };
@@ -16,12 +90,13 @@ export default function Movimientos({ ctx }) {
   const sinMonto = sinMes.filter((g) => !g.monto && g.pago !== FREE).length;
   const porOpts = [...new Set(gastos.map((g) => g.por).filter(Boolean))].sort();
   const provOpts = [...new Set([...idx.proveedores, ...gastos.map((g) => g.proveedor).filter(Boolean)])].sort((a, b) => a.localeCompare(b, 'es'));
-  const hayFiltro = Object.values(F).some(Boolean);
+  const hayFiltro = Object.entries(F).some(([k, v]) => k !== 'ver' && v);
   const visibles = lista.slice(0, pagina * POR_PAGINA);
 
   return (
     <div className="fz-stack">
       <section className="fz-card">
+        <SelectorVista F={F} setFiltros={setFiltros} />
         <div className="fz-card-head">
           <div className="fz-row">
             <h2>Movimientos</h2>
@@ -99,8 +174,9 @@ export default function Movimientos({ ctx }) {
                     </td>
                     <td className={`c-por ${g.importado ? 'fz-sub' : ''}`}>
                       {g.por || '—'}
-                      {g.editPor && <small className="fz-sub fz-block">editó {g.editPor}</small>}
-                      {g.pagoPor && <small className="fz-sub fz-block">pagó {g.pagoPor}</small>}
+                      {!g.importado && g.creadoEn && <small className="fz-sub fz-block">{cuando(g.creadoEn)}</small>}
+                      {g.editPor && <small className="fz-sub fz-block">editó {g.editPor}{g.editEn ? ` · ${cuando(g.editEn)}` : ''}</small>}
+                      {g.pagoPor && <small className="fz-sub fz-block" title={cuando(g.pagoEn)}>pagó {g.pagoPor}</small>}
                     </td>
                     <td className="fz-nowrap c-acc">
                       {ctx.puedeEditar(g) && (

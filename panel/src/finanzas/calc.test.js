@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   indices, resumenMes, comparar, deuda, conMonto, mesesDisponibles, alertas, fmtMonto, parseMonto, buscar,
   topProveedores, aCsv, ultimoDia, CC,
+  diasSinCierre, resultadoMes, compararVentas, totalCierre,
 } from './calc.js';
 
 const idx = indices({
@@ -63,7 +64,9 @@ describe('deuda y alertas', () => {
       { id: 'x', fecha: '2026-11-04', monto: 0, proveedor: '', tipo: '', pago: '' },
     ];
     const a = alertas(gastos, { mes: '2026-11', hoy: '2026-11-30', idx });
-    expect(a.map((x) => x.tag)).toEqual(['Suba por categoría', 'Datos incompletos']);
+    expect(a.map((x) => x.tag)).toEqual(['Suba por categoría', 'Datos incompletos', 'Cierres de caja']);
+    const conCierre = alertas(gastos, { mes: '2026-11', hoy: '2026-11-30', idx, cierres: [{ fecha: '2026-11-27', total: 1 }] });
+    expect(conCierre.at(-1)).toMatchObject({ tag: 'Días sin cierre', titulo: '2 días sin cierre de caja' });
   });
 });
 
@@ -98,5 +101,31 @@ describe('carga', () => {
     expect(csv.startsWith('﻿')).toBe(true);
     expect(csv).toContain('02/11/2026;Wapi;Mercadería;Quesos;1500,50;Efectivo');
     expect(csv).toContain('"brie; camembert"');
+  });
+});
+
+describe('ingresos (cierres de caja)', () => {
+  const c = (fecha, efectivo, tarjeta = 0, extra = {}) => ({ fecha, efectivo, tarjeta, qr: 0, transferencia: 0, total: efectivo + tarjeta, ...extra });
+  it('total del cierre suma los medios', () => {
+    expect(totalCierre({ efectivo: 100.5, tarjeta: 200, qr: '', transferencia: 1 })).toBe(301.5);
+  });
+  it('días sin cierre: desde el primer cierre hasta ayer', () => {
+    const cierres = [c('2026-11-27', 10), c('2026-11-29', 10)];
+    expect(diasSinCierre(cierres, '2026-11', '2026-12-01')).toEqual(['2026-11-28', '2026-11-30']);
+    expect(diasSinCierre(cierres, '2026-12', '2026-12-01')).toEqual([]);
+    expect(diasSinCierre([], '2026-12', '2026-12-01')).toBe(null);
+  });
+  it('resultado y costo de mercadería + bebidas sobre la venta', () => {
+    const gastos = [g('2026-11-04', 'Wapi', 'Quesos', 300), g('2026-11-06', 'Personal', 'Sueldos', 200)];
+    const r = resultadoMes(gastos, [c('2026-11-04', 600, 400, { cubiertos: 10 })], { mes: '2026-11', hoy: '2026-11-30', idx });
+    expect(r.ventas).toBe(1000);
+    expect(r.resultado).toBe(500);
+    expect(r.cmvPct).toBe(30);
+    expect(r.ticket).toBe(100);
+    expect(resultadoMes(gastos, [], { mes: '2026-11', hoy: '2026-11-30', idx })).toBe(null);
+  });
+  it('ventas A vs. B con el mismo corte de días', () => {
+    const v = compararVentas([c('2026-11-05', 100), c('2026-11-20', 100), c('2026-10-05', 50)], { A: '2026-11', B: '2026-10', N: 10, tA: 30, tB: 20 });
+    expect(v).toMatchObject({ vA: 100, vB: 50, rA: 70, rB: 30, difPct: 100 });
   });
 });

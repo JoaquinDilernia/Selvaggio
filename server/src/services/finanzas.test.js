@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizarGasto, normalizarPago, normalizarProveedor, faltan, catalogoDefault, CC, FREE, sumarDias } from './finanzas.js';
+import { normalizarGasto, normalizarPago, normalizarProveedor, faltan, catalogoDefault, CC, FREE, sumarDias, normalizarCierre } from './finanzas.js';
 
 const cat = catalogoDefault();
 
@@ -38,4 +38,15 @@ test('pago de cuenta corriente y alta de proveedor', () => {
 
 test('sumarDias cruza meses', () => {
   assert.equal(sumarDias('2026-11-20', 15), '2026-12-05');
+});
+
+test('cierre del día: suma los medios de cobro y respeta decimales', () => {
+  assert.equal(normalizarCierre({}).error, 'Ingresá la fecha del cierre.');
+  const { cierre } = normalizarCierre({ fecha: '2026-12-01', efectivo: '150000.5', tarjeta: 300000, qr: '', transferencia: -5, cubiertos: '42', obs: ' ok ' });
+  assert.equal(cierre.total, 450000.5);
+  assert.equal(cierre.qr, 0);
+  assert.equal(cierre.transferencia, 0);
+  assert.equal(cierre.cubiertos, 42);
+  assert.equal(cierre.obs, 'ok');
+  assert.equal(normalizarCierre({ fecha: '2026-12-01', cubiertos: '' }).cierre.cubiertos, null);
 });

@@ -21,7 +21,19 @@ function form(gasto, archivo, quitarComprobante) {
   return fd;
 }
 
+// Cierre del día → FormData. El id es la fecha: guardar otra vez lo edita.
+function formCierre(c, archivo, quitarComprobante) {
+  const fd = new FormData();
+  ['efectivo', 'tarjeta', 'qr', 'transferencia', 'cubiertos', 'obs'].forEach((k) => fd.append(k, c[k] ?? ''));
+  if (archivo) fd.append('comprobante', archivo);
+  if (quitarComprobante) fd.append('quitarComprobante', '1');
+  return fd;
+}
+
 export const finanzasApi = {
+  cierres: () => pedir('/cierres'),
+  guardarCierre: (fecha, c, archivo, quitar) => pedir(`/cierres/${encodeURIComponent(fecha)}`, { method: 'PUT', body: formCierre(c, archivo, quitar) }),
+  borrarCierre: (fecha) => pedir(`/cierres/${encodeURIComponent(fecha)}`, { method: 'DELETE' }),
   catalogo: () => pedir('/catalogo'),
   gastos: () => pedir('/gastos'),
   crear: (gasto, archivo) => pedir('/gastos', { method: 'POST', body: form(gasto, archivo) }),

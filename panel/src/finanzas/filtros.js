@@ -1,6 +1,15 @@
 import { norm, faltan, pendiente } from './calc';
 
-export const filtrosVacios = () => ({ mes: '', rubro: '', tipo: '', prov: '', pago: '', txt: '', estado: '', por: '' });
+// ver: '' = gastos, 'ingresos' = cierres de caja.
+export const filtrosVacios = () => ({ ver: '', mes: '', rubro: '', tipo: '', prov: '', pago: '', txt: '', estado: '', por: '' });
+
+export function filtrarCierres(cierres, F) {
+  const tq = norm(F.txt);
+  return cierres.filter((c) =>
+    (!F.mes || c.fecha.slice(0, 7) === F.mes)
+    && (!F.por || (c.por || '') === F.por)
+    && (!tq || norm(c.obs).includes(tq)));
+}
 
 /** Filtros de Movimientos. `sinMes` ignora el mes (para la evolución). */
 export function filtrar(gastos, F, idx, { sinMes = false } = {}) {

@@ -267,3 +267,29 @@ textarea.fz-input { height: auto; padding: var(--space-3); resize: vertical; }
   .fz-movs td.is-vacio { padding: 2px 6px; border-radius: var(--radius-sm); }
   .fz-modal-box { border-radius: 0; min-height: 100%; }
 }
+
+/* ---------- Comprobante con vista previa ---------- */
+.fz-file { justify-content: flex-start; }
+.fz-file-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fz-thumb { width: 48px; height: 48px; flex: none; border-radius: var(--radius-sm, 6px); object-fit: cover; background: var(--color-surface); border: 1px solid var(--color-border); }
+.fz-thumb.is-pdf { display: grid; place-items: center; font-size: 11px; font-weight: 700; color: var(--brand); }
+.fz-upload:focus-within { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+/* ---------- Cierre del día ---------- */
+.fz-carga-der { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.fz-cierre-medios { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+.fz-cierre-total { display: flex; justify-content: space-between; align-items: baseline; padding: var(--space-3); border-radius: var(--radius-md); background: var(--color-surface-alt); }
+.fz-cierre-total strong { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.fz-cierre-aviso { font-size: var(--font-size-sm); color: var(--color-text-muted); }
+@media (max-width: 520px) { .fz-cierre-medios { grid-template-columns: 1fr; } }
+
+/* ---------- Ventas vs. gastos ---------- */
+.fz-barras.is-doble .fz-barra-col { display: flex; gap: 3px; align-items: flex-end; }
+.fz-barras.is-doble .fz-barra-col > span { flex: 1; }
+.fz-barras.is-doble .fz-barra-col > span.is-ventas { background: #3d9e6a; }
+.fz-kpis.is-ventas .fz-kpi { border-top: 3px solid #3d9e6a; }
+.fz-seg-mov { margin-bottom: var(--space-3); }
+.fz-borde-top { border-top: 1px solid var(--color-border); padding-top: var(--space-3); margin-top: var(--space-3); }
+.fz-barras.is-doble .fz-barra-col > span:not(.is-ventas) { background: var(--brand); }
+.fz-barras.is-doble .fz-barra-col > span { opacity: 0.55; }
+.fz-barras.is-doble .fz-barra.is-on .fz-barra-col > span { opacity: 1; }

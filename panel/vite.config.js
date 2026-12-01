@@ -20,7 +20,8 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        manualChunks: () => 'index',
+        // SheetJS aparte: solo se descarga al tocar "Exportar a Excel".
+        manualChunks: (id) => (id.includes('node_modules/xlsx') ? 'xlsx' : 'index'),
       },
     },
     chunkSizeWarningLimit: 1200, // Firebase (pantallas de src/web/) suma ~600 kB

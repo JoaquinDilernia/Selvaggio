@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import GastoForm, { formVacio, aGasto, faltanForm } from './GastoForm';
+import CierreForm from './CierreForm';
 import { finanzasApi } from './api';
 import { CC, FREE, fmt2, dFmt, faltan, hoyAR } from './calc';
 
@@ -57,6 +58,8 @@ export default function Carga({ ctx }) {
         </div>
       </form>
 
+      <div className="fz-carga-der">
+      <CierreForm ctx={ctx} />
       <aside className="fz-card">
         <div className="fz-card-head">
           <h2>Últimos cargados</h2>
@@ -87,6 +90,7 @@ export default function Carga({ ctx }) {
           {!ultimos.length && <li className="fz-sub">Todavía no hay gastos cargados.</li>}
         </ul>
       </aside>
+      </div>
     </div>
   );
 }

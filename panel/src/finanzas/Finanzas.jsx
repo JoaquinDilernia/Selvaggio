@@ -2,14 +2,15 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { finanzasApi } from './api';
-import { indices, hoyAR, mesesDisponibles, aCsv } from './calc';
+import { indices, hoyAR, mesesDisponibles } from './calc';
+import { exportarExcel } from './exportar';
 import { filtrar, filtrosVacios } from './filtros';
 import Carga from './Carga';
 import Resumen from './Resumen';
 import Comparativos from './Comparativos';
 import Proveedores from './Proveedores';
 import Movimientos from './Movimientos';
-import { EditarGasto, PagarDialog, ConfirmarBorrado } from './Dialogos';
+import { EditarGasto, PagarDialog, ConfirmarBorrado, EditarCierre } from './Dialogos';
 import './finanzas.css';
 
 const TABS = [
@@ -26,6 +27,8 @@ export default function Finanzas() {
   const navigate = useNavigate();
   const [catalogo, setCatalogo] = useState(null);
   const [gastos, setGastos] = useState([]);
+  const [cierres, setCierres] = useState([]);
+  const [editandoCierre, setEditandoCierre] = useState(null);
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(true);
   const [tab, setTab] = useState(() => localStorage.getItem(TAB_KEY) || 'carga');
@@ -40,9 +43,10 @@ export default function Finanzas() {
     setCargando(true);
     setError('');
     try {
-      const [c, g] = await Promise.all([finanzasApi.catalogo(), finanzasApi.gastos()]);
+      const [c, g, ci] = await Promise.all([finanzasApi.catalogo(), finanzasApi.gastos(), finanzasApi.cierres().catch(() => ({ cierres: [] }))]);
       setCatalogo(c);
       setGastos(g.gastos);
+      setCierres(ci.cierres);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -62,7 +66,7 @@ export default function Finanzas() {
   const elegirTab = (id) => { setTab(id); localStorage.setItem(TAB_KEY, id); window.scrollTo({ top: 0 }); };
 
   const idx = useMemo(() => indices(catalogo), [catalogo]);
-  const meses = useMemo(() => mesesDisponibles(gastos, hoy), [gastos, hoy]);
+  const meses = useMemo(() => mesesDisponibles([...gastos, ...cierres], hoy), [gastos, cierres, hoy]);
   const puedeEditar = (g) => reportes || (g.porId && g.porId === agent?.id);
 
   const reemplazar = (lista) => setGastos((prev) => {
@@ -71,7 +75,11 @@ export default function Finanzas() {
   });
 
   const ctx = {
-    gastos, idx, hoy, meses, reportes, agent, puedeEditar,
+    gastos, cierres, idx, hoy, meses, reportes, agent, puedeEditar,
+    guardarCierreLocal: (c) => setCierres((prev) => [...prev.filter((x) => x.fecha !== c.fecha), c]),
+    quitarCierreLocal: (fecha) => setCierres((prev) => prev.filter((x) => x.fecha !== fecha)),
+    editarCierre: setEditandoCierre,
+    irA: elegirTab,
     agregar: (g) => setGastos((prev) => [...prev, g]),
     reemplazar,
     setCatalogoProveedores: (proveedores) => setCatalogo((c) => ({ ...c, proveedores })),
@@ -83,15 +91,20 @@ export default function Finanzas() {
     recargar: cargar,
   };
 
-  function exportar() {
-    const lista = tabActual === 'movimientos' ? filtrar(gastos, filtros, idx) : gastos;
-    const ordenada = [...lista].sort((a, b) => a.fecha.localeCompare(b.fecha));
-    const blob = new Blob([aCsv(ordenada, idx)], { type: 'text/csv;charset=utf-8' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `selvaggio-gastos-${hoy}.csv`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  const [exportando, setExportando] = useState(false);
+  async function exportar() {
+    const enMov = tabActual === 'movimientos';
+    const lista = enMov ? filtrar(gastos, filtros, idx) : gastos;
+    const porFecha = (a, b) => a.fecha.localeCompare(b.fecha);
+    const cierresMes = enMov && filtros.mes ? cierres.filter((c) => c.fecha.startsWith(filtros.mes)) : cierres;
+    setExportando(true);
+    try {
+      await exportarExcel({ gastos: [...lista].sort(porFecha), cierres: [...cierresMes].sort(porFecha), idx, nombre: `selvaggio-finanzas-${hoy}.xlsx` });
+    } catch (err) {
+      setAviso(`No se pudo exportar: ${err.message}`);
+    } finally {
+      setExportando(false);
+    }
   }
 
   return (
@@ -103,12 +116,12 @@ export default function Finanzas() {
             <div>
               <span className="fz-kicker">Selvaggio · Vinos & Picadas</span>
               <h1>Finanzas</h1>
-              <p className="fz-sub">Control de gastos · {agent?.name}{reportes ? ' · administración' : ''}</p>
+              <p className="fz-sub">Gastos e ingresos · {agent?.name}{reportes ? ' · administración' : ''}</p>
             </div>
           </div>
           {reportes && gastos.length > 0 && (
-            <button className="fz-btn" onClick={exportar} title={tabActual === 'movimientos' ? 'Exporta lo filtrado' : 'Exporta todos los gastos'}>
-              Exportar a Excel
+            <button className="fz-btn" onClick={exportar} disabled={exportando} title={tabActual === 'movimientos' ? 'Exporta los gastos filtrados y los ingresos del mes' : 'Exporta todos los gastos e ingresos'}>
+              {exportando ? 'Exportando…' : 'Exportar a Excel'}
             </button>
           )}
         </header>
@@ -142,6 +155,11 @@ export default function Finanzas() {
       {editando && (
         <EditarGasto gasto={editando} ctx={ctx} onClose={() => setEditando(null)}
           onSaved={(g) => { reemplazar([g]); setEditando(null); setAviso('Cambios guardados.'); }} />
+      )}
+      {editandoCierre && (
+        <EditarCierre cierre={editandoCierre} ctx={ctx} onClose={() => setEditandoCierre(null)}
+          onSaved={() => { setEditandoCierre(null); setAviso('Cierre actualizado.'); }}
+          onDeleted={(fecha) => { ctx.quitarCierreLocal(fecha); setEditandoCierre(null); setAviso('Cierre eliminado.'); }} />
       )}
       {pagando && (
         <PagarDialog ids={pagando} ctx={ctx} onClose={() => setPagando(null)}
