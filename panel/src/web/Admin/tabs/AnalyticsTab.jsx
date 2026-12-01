@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { authFetch, BASE_URL } from '../../../lib/api';
 import { claveDiaAR, inicioDiaAR } from '../../utils/analyticsDate';
 import FiltersBar from './analytics/FiltersBar';
-import { RANGOS } from './analytics/rangos';
+import { RANGOS, mesesElegibles, fechaValida } from './analytics/rangos';
 import FunnelsSection from './analytics/FunnelsSection';
 import DayOfWeekChart from './analytics/DayOfWeekChart';
 import DailyEvolutionChart from './analytics/DailyEvolutionChart';
@@ -92,13 +92,24 @@ function AnalyticsTab() {
     setFechaDesde(restarDias(hoyAR(), r.dias - 1));
   };
 
+  // Un mes entero de una: del 1 al último día (o hasta hoy si es el actual).
+  const handleMes = (id) => {
+    const mes = mesesElegibles(hoyAR()).find(x => x.id === id);
+    if (!mes) return;
+    setPreset(null);
+    setFechaDesde(mes.desde);
+    setFechaHasta(mes.hasta);
+  };
+
   const handleFechaDesde = (valor) => {
+    if (!fechaValida(valor)) return;
     setPreset(null);
     setFechaDesde(valor);
     if (valor > fechaHasta) setFechaHasta(valor);
   };
 
   const handleFechaHasta = (valor) => {
+    if (!fechaValida(valor)) return;
     setPreset(null);
     const hoy = hoyAR();
     const clamped = valor > hoy ? hoy : valor;
@@ -132,6 +143,7 @@ function AnalyticsTab() {
         fechaHasta={fechaHasta}
         categoria={categoria}
         onPreset={handlePreset}
+        onMes={handleMes}
         onFechaDesde={handleFechaDesde}
         onFechaHasta={handleFechaHasta}
         onCategoria={setCategoria}

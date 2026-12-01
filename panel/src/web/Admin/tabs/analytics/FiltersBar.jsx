@@ -1,5 +1,5 @@
 import { claveDiaAR } from '../../../utils/analyticsDate';
-import { RANGOS } from './rangos';
+import { RANGOS, mesesElegibles } from './rangos';
 
 const CATEGORIAS = [
   { id: 'todas', label: 'Todas' },
@@ -8,8 +8,10 @@ const CATEGORIAS = [
   { id: 'takeaway', label: 'Take Away' },
 ];
 
-function FiltersBar({ preset, fechaDesde, fechaHasta, categoria, onPreset, onFechaDesde, onFechaHasta, onCategoria }) {
+function FiltersBar({ preset, fechaDesde, fechaHasta, categoria, onPreset, onMes, onFechaDesde, onFechaHasta, onCategoria }) {
   const hoy = claveDiaAR(new Date());
+  const meses = mesesElegibles(hoy);
+  const mesElegido = meses.find(m => m.desde === fechaDesde && m.hasta === fechaHasta)?.id ?? '';
 
   return (
     <div className="an-filters">
@@ -27,6 +29,17 @@ function FiltersBar({ preset, fechaDesde, fechaHasta, categoria, onPreset, onFec
       </div>
 
       <div className="an-filters__custom">
+        <label className="an-filters__label">
+          Mes
+          <select
+            className="an-filters__date"
+            value={mesElegido}
+            onChange={e => onMes(e.target.value)}
+          >
+            <option value="">Elegir mes…</option>
+            {meses.map(m => <option key={m.id} value={m.id}>{m.label}</option>)}
+          </select>
+        </label>
         <label className="an-filters__label">
           Desde
           <input
