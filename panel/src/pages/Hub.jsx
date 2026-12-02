@@ -46,7 +46,13 @@ export default function Hub() {
       desc: 'Control de gastos: carga con comprobante, cuenta corriente, resumen y comparativos por proveedor.',
       to: '/finanzas',
     },
-  ].filter(a => tieneSector(agent, a.key) || (a.key === 'finanzas' && tieneSector(agent, 'finanzas_reportes')));
+    ...(agent?.role === 'admin' ? [{
+      key: 'usuarios',
+      title: 'Usuarios y accesos',
+      desc: 'Quién entra al panel, con qué rol y a qué áreas.',
+      to: '/usuarios',
+    }] : []),
+  ].filter(a => a.key === 'usuarios' || tieneSector(agent, a.key) || (a.key === 'finanzas' && tieneSector(agent, 'finanzas_reportes')));
 
   function open(a) {
     if (a.to) navigate(a.to);

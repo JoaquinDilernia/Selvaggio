@@ -18,7 +18,6 @@ import QuickReplies  from './pages/QuickReplies.jsx';
 import Templates     from './pages/Templates.jsx';
 import Costs         from './pages/Costs.jsx';
 import Areas         from './pages/Areas.jsx';
-import Users         from './pages/Users.jsx';
 import Customers     from './pages/Customers.jsx';
 import Campaigns     from './pages/Campaigns.jsx';
 import Hub           from './pages/Hub.jsx';
@@ -26,6 +25,7 @@ import Reservas      from './pages/Reservas.jsx';
 
 import { tieneSector } from './lib/sectores';
 import Finanzas      from './finanzas/Finanzas.jsx';
+import UsuariosAccesos from './pages/UsuariosAccesos.jsx';
 
 export default function App() {
   return (
@@ -51,6 +51,8 @@ function AppRoutes() {
 
         {/* Hub: pantalla de entrada para elegir área (bot, gestión, contenido, caja, cocina) */}
         <Route path="/hub" element={agent ? <Hub /> : <Navigate to="/login" replace />} />
+        {/* Usuarios y accesos: desde el Hub, solo admins */}
+        <Route path="/usuarios" element={!agent ? <Navigate to="/login" replace /> : agent.role === 'admin' ? <UsuariosAccesos /> : <Navigate to="/hub" replace />} />
 
         {/* Gestión: lo que antes era /#/admin de la landing (admin y atención al cliente) */}
         <Route path="/gestion" element={!agent ? <Navigate to="/login" replace /> : tieneSector(agent, 'gestion') ? <GestionLayout /> : <Navigate to="/hub" replace />}>
@@ -107,7 +109,7 @@ function AppRoutes() {
           <Route path="templates"     element={<Templates />} />
           <Route path="costs"         element={<Costs />} />
           <Route path="areas"         element={<Areas />} />
-          <Route path="users"         element={<Users />} />
+          <Route path="users" element={<Navigate to="/usuarios" replace />} />
         </Route>
       </Routes>
   );
