@@ -42,4 +42,12 @@ export const finanzasApi = {
   pagar: (ids, fecha, forma) => pedir('/gastos/pagar', { method: 'POST', body: { ids, fecha, forma } }),
   nuevoProveedor: (nombre, tipo) => pedir('/proveedores', { method: 'POST', body: { nombre, tipo } }),
   editarProveedor: (nombre, cambios) => pedir('/proveedores', { method: 'PATCH', body: { nombre, ...cambios } }),
+  borrarProveedor: (nombre) => pedir(`/proveedores?nombre=${encodeURIComponent(nombre)}`, { method: 'DELETE' }),
+  // Base de datos: rubros y tipos de gasto (devuelven el catálogo actualizado)
+  nuevoRubro: (nombre) => pedir('/rubros', { method: 'POST', body: { nombre } }),
+  renombrarRubro: (nombre, nuevoNombre) => pedir('/rubros', { method: 'PATCH', body: { nombre, nuevoNombre } }),
+  borrarRubro: (nombre) => pedir(`/rubros?nombre=${encodeURIComponent(nombre)}`, { method: 'DELETE' }),
+  nuevoTipo: (nombre, rubro) => pedir('/tipos', { method: 'POST', body: { nombre, rubro } }),
+  editarTipo: (nombre, cambios) => pedir('/tipos', { method: 'PATCH', body: { nombre, ...cambios } }),
+  borrarTipo: (nombre) => pedir(`/tipos?nombre=${encodeURIComponent(nombre)}`, { method: 'DELETE' }),
 };

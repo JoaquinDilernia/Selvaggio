@@ -1,174 +1,67 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+// Finanzas = el tablero que diseñó Agus (prototipo "Control de gastos",
+// 28/11/2026) tal cual: ProtoView es su HTML y logica.js su lógica, conectados
+// a los datos reales del servidor.
+import { useEffect, useReducer, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { finanzasApi } from './api';
-import { indices, hoyAR, mesesDisponibles } from './calc';
 import { exportarExcel } from './exportar';
-import { filtrar, filtrosVacios } from './filtros';
-import Carga from './Carga';
-import Resumen from './Resumen';
-import Comparativos from './Comparativos';
-import Proveedores from './Proveedores';
-import Movimientos from './Movimientos';
-import { EditarGasto, PagarDialog, ConfirmarBorrado, EditarCierre } from './Dialogos';
-import './finanzas.css';
+import { Logica } from './logica';
+import ProtoView from './ProtoView';
 
-const TABS = [
-  ['carga', 'Carga', false],
-  ['resumen', 'Resumen', true],
-  ['comparativos', 'Comparativos', true],
-  ['proveedores', 'Proveedores', true],
-  ['movimientos', 'Movimientos', false],
-];
-const TAB_KEY = 'selvaggio_finanzas_tab';
+const FUENTES = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap';
+
+function usarFuentes() {
+  useEffect(() => {
+    if (document.querySelector(`link[href="${FUENTES}"]`)) return;
+    const l = document.createElement('link');
+    l.rel = 'stylesheet';
+    l.href = FUENTES;
+    document.head.appendChild(l);
+  }, []);
+}
+
+const caja = { minHeight: '100vh', background: '#151110', color: '#f3ece1', fontFamily: 'Inter, system-ui, sans-serif', fontSize: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: '14px', padding: '24px', boxSizing: 'border-box' };
 
 export default function Finanzas() {
+  usarFuentes();
   const { agent } = useAuth();
   const navigate = useNavigate();
-  const [catalogo, setCatalogo] = useState(null);
-  const [gastos, setGastos] = useState([]);
-  const [cierres, setCierres] = useState([]);
-  const [editandoCierre, setEditandoCierre] = useState(null);
-  const [error, setError] = useState('');
-  const [cargando, setCargando] = useState(true);
-  const [tab, setTab] = useState(() => localStorage.getItem(TAB_KEY) || 'carga');
-  const [filtros, setFiltros] = useState(filtrosVacios);
-  const [editando, setEditando] = useState(null);
-  const [pagando, setPagando] = useState(null); // ids
-  const [borrando, setBorrando] = useState(null);
-  const [aviso, setAviso] = useState('');
-  const hoy = hoyAR();
+  const [, render] = useReducer((n) => n + 1, 0);
+  const logica = useRef(null);
+  const [estado, setEstado] = useState({ cargando: true, error: '' });
 
-  const cargar = useCallback(async () => {
-    setCargando(true);
-    setError('');
+  async function cargar() {
+    setEstado({ cargando: true, error: '' });
     try {
-      const [c, g, ci] = await Promise.all([finanzasApi.catalogo(), finanzasApi.gastos(), finanzasApi.cierres().catch(() => ({ cierres: [] }))]);
-      setCatalogo(c);
-      setGastos(g.gastos);
-      setCierres(ci.cierres);
+      const [catalogo, g, c] = await Promise.all([
+        finanzasApi.catalogo(), finanzasApi.gastos(), finanzasApi.cierres().catch(() => ({ cierres: [] })),
+      ]);
+      logica.current = new Logica({
+        gastos: g.gastos, cierres: c.cierres, catalogo, agent,
+        api: finanzasApi, navigate, exportar: exportarExcel, onChange: render,
+      });
+      setEstado({ cargando: false, error: '' });
     } catch (err) {
-      setError(err.message);
-    } finally {
-      setCargando(false);
-    }
-  }, []);
-  useEffect(() => { cargar(); }, [cargar]);
-  useEffect(() => {
-    if (!aviso) return undefined;
-    const t = setTimeout(() => setAviso(''), 4000);
-    return () => clearTimeout(t);
-  }, [aviso]);
-
-  const reportes = !!catalogo?.reportes;
-  const tabs = TABS.filter(([, , soloReportes]) => reportes || !soloReportes);
-  const tabActual = tabs.some(([id]) => id === tab) ? tab : 'carga';
-  const elegirTab = (id) => { setTab(id); localStorage.setItem(TAB_KEY, id); window.scrollTo({ top: 0 }); };
-
-  const idx = useMemo(() => indices(catalogo), [catalogo]);
-  const meses = useMemo(() => mesesDisponibles([...gastos, ...cierres], hoy), [gastos, cierres, hoy]);
-  const puedeEditar = (g) => reportes || (g.porId && g.porId === agent?.id);
-
-  const reemplazar = (lista) => setGastos((prev) => {
-    const m = new Map(lista.map((g) => [g.id, g]));
-    return prev.map((g) => m.get(g.id) ?? g);
-  });
-
-  const ctx = {
-    gastos, cierres, idx, hoy, meses, reportes, agent, puedeEditar,
-    guardarCierreLocal: (c) => setCierres((prev) => [...prev.filter((x) => x.fecha !== c.fecha), c]),
-    quitarCierreLocal: (fecha) => setCierres((prev) => prev.filter((x) => x.fecha !== fecha)),
-    editarCierre: setEditandoCierre,
-    irA: elegirTab,
-    agregar: (g) => setGastos((prev) => [...prev, g]),
-    reemplazar,
-    setCatalogoProveedores: (proveedores) => setCatalogo((c) => ({ ...c, proveedores })),
-    editar: setEditando,
-    borrar: setBorrando,
-    pagar: setPagando,
-    verMovimientos: (f) => { setFiltros({ ...filtrosVacios(), ...f }); elegirTab('movimientos'); },
-    filtros, setFiltros,
-    recargar: cargar,
-  };
-
-  const [exportando, setExportando] = useState(false);
-  async function exportar() {
-    const enMov = tabActual === 'movimientos';
-    const lista = enMov ? filtrar(gastos, filtros, idx) : gastos;
-    const porFecha = (a, b) => a.fecha.localeCompare(b.fecha);
-    const cierresMes = enMov && filtros.mes ? cierres.filter((c) => c.fecha.startsWith(filtros.mes)) : cierres;
-    setExportando(true);
-    try {
-      await exportarExcel({ gastos: [...lista].sort(porFecha), cierres: [...cierresMes].sort(porFecha), idx, nombre: `selvaggio-finanzas-${hoy}.xlsx` });
-    } catch (err) {
-      setAviso(`No se pudo exportar: ${err.message}`);
-    } finally {
-      setExportando(false);
+      setEstado({ cargando: false, error: err.message });
     }
   }
+  useEffect(() => { cargar(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return (
-    <div className="fz">
-      <div className="fz-wrap">
-        <header className="fz-head">
-          <div className="fz-brand">
-            <button className="fz-back" onClick={() => navigate('/hub')} aria-label="Volver al inicio">←</button>
-            <div>
-              <span className="fz-kicker">Selvaggio · Vinos & Picadas</span>
-              <h1>Finanzas</h1>
-              <p className="fz-sub">Gastos e ingresos · {agent?.name}{reportes ? ' · administración' : ''}</p>
-            </div>
-          </div>
-          {reportes && gastos.length > 0 && (
-            <button className="fz-btn" onClick={exportar} disabled={exportando} title={tabActual === 'movimientos' ? 'Exporta los gastos filtrados y los ingresos del mes' : 'Exporta todos los gastos e ingresos'}>
-              {exportando ? 'Exportando…' : 'Exportar a Excel'}
-            </button>
-          )}
-        </header>
+  useEffect(() => {
+    const prev = document.body.style.background;
+    document.body.style.background = '#151110';
+    return () => { document.body.style.background = prev; };
+  }, []);
 
-        <nav className="fz-tabs" role="tablist" aria-label="Secciones de Finanzas">
-          {tabs.map(([id, label]) => (
-            <button key={id} role="tab" aria-selected={tabActual === id} className={tabActual === id ? 'is-on' : ''} onClick={() => elegirTab(id)}>{label}</button>
-          ))}
-        </nav>
-
-        {aviso && <div className="fz-msg is-ok fz-aviso" role="status">{aviso}<button className="fz-link" onClick={() => setAviso('')}>Cerrar</button></div>}
-
-        {error ? (
-          <div className="fz-card fz-vacio">
-            <p>{error}</p>
-            <button className="fz-btn is-primary" onClick={cargar}>Reintentar</button>
-          </div>
-        ) : cargando && !catalogo ? (
-          <div className="fz-card fz-vacio"><p>Cargando gastos…</p></div>
-        ) : (
-          <main>
-            {tabActual === 'carga' && <Carga ctx={ctx} />}
-            {tabActual === 'resumen' && <Resumen ctx={ctx} />}
-            {tabActual === 'comparativos' && <Comparativos ctx={ctx} />}
-            {tabActual === 'proveedores' && <Proveedores ctx={ctx} />}
-            {tabActual === 'movimientos' && <Movimientos ctx={ctx} />}
-          </main>
-        )}
+  if (estado.error) {
+    return (
+      <div style={caja}>
+        <div>{estado.error}</div>
+        <button type="button" onClick={cargar} style={{ height: 44, padding: '0 22px', borderRadius: 10, border: 'none', background: '#a14482', color: '#f3ece1', fontWeight: 600, cursor: 'pointer' }}>Reintentar</button>
       </div>
-
-      {editando && (
-        <EditarGasto gasto={editando} ctx={ctx} onClose={() => setEditando(null)}
-          onSaved={(g) => { reemplazar([g]); setEditando(null); setAviso('Cambios guardados.'); }} />
-      )}
-      {editandoCierre && (
-        <EditarCierre cierre={editandoCierre} ctx={ctx} onClose={() => setEditandoCierre(null)}
-          onSaved={() => { setEditandoCierre(null); setAviso('Cierre actualizado.'); }}
-          onDeleted={(fecha) => { ctx.quitarCierreLocal(fecha); setEditandoCierre(null); setAviso('Cierre eliminado.'); }} />
-      )}
-      {pagando && (
-        <PagarDialog ids={pagando} ctx={ctx} onClose={() => setPagando(null)}
-          onPaid={(lista) => { reemplazar(lista); setPagando(null); setAviso(`${lista.length === 1 ? 'Pago registrado' : `${lista.length} pagos registrados`}.`); }} />
-      )}
-      {borrando && (
-        <ConfirmarBorrado gasto={borrando} onClose={() => setBorrando(null)}
-          onDeleted={(id) => { setGastos((prev) => prev.filter((g) => g.id !== id)); setBorrando(null); setAviso('Gasto eliminado.'); }} />
-      )}
-    </div>
-  );
+    );
+  }
+  if (estado.cargando || !logica.current) return <div style={caja}><div style={{ color: '#a89c8e' }}>Cargando gastos…</div></div>;
+  return <ProtoView v={logica.current.renderVals()} />;
 }

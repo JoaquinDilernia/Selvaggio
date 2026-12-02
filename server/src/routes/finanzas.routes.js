@@ -71,6 +71,169 @@ router.post('/proveedores', async (req, res) => {
   }
 });
 
+/* ---------- Base de datos: rubros, tipos de gasto y proveedores ---------- */
+// Lo edita administración desde la solapa "Base de datos". Renombrar arrastra
+// los gastos ya cargados; borrar solo se puede si nada lo usa.
+
+const limpio = (v, max = 60) => String(v ?? '').trim().replace(/\s+/g, ' ').slice(0, max);
+const igual = (a, b) => a.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase() === b.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const soloReportes = (req, res) => {
+  if (esReportes(req.agent)) return true;
+  res.status(403).json({ error: 'Solo administración puede editar la base de datos.' });
+  return false;
+};
+async function guardarCatalogo(cat) {
+  await catalogoRef().set({ rubros: cat.rubros, proveedores: cat.proveedores, updatedAt: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
+}
+async function renombrarEnGastos(campo, de, a) {
+  const snap = await getDb().collection(GASTOS).where(campo, '==', de).get();
+  for (let i = 0; i < snap.docs.length; i += 400) {
+    const batch = getDb().batch();
+    snap.docs.slice(i, i + 400).forEach(d => batch.update(d.ref, { [campo]: a }));
+    await batch.commit();
+  }
+  return snap.size;
+}
+async function usosEnGastos(campo, valor) {
+  const snap = await getDb().collection(GASTOS).where(campo, '==', valor).get();
+  return snap.docs.filter(d => !d.data().borrado).length;
+}
+
+router.post('/rubros', async (req, res) => {
+  try {
+    if (!soloReportes(req, res)) return;
+    const nombre = limpio(req.body?.nombre);
+    if (nombre.length < 2) return res.status(400).json({ error: 'Escribí el nombre del rubro.' });
+    const cat = await leerCatalogo();
+    if (cat.rubros.some(r => igual(r.nombre, nombre))) return res.status(400).json({ error: `Ya existe el rubro "${nombre}".` });
+    cat.rubros = [...cat.rubros, { nombre, tipos: [] }];
+    await guardarCatalogo(cat);
+    res.status(201).json(cat);
+  } catch (err) {
+    console.error('[finanzas/rubros post]', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.patch('/rubros', async (req, res) => {
+  try {
+    if (!soloReportes(req, res)) return;
+    const nombre = limpio(req.body?.nombre), nuevo = limpio(req.body?.nuevoNombre);
+    const cat = await leerCatalogo();
+    const r = cat.rubros.find(x => x.nombre === nombre);
+    if (!r) return res.status(404).json({ error: 'Rubro no encontrado.' });
+    if (nuevo.length < 2) return res.status(400).json({ error: 'El nombre es muy corto.' });
+    if (nuevo !== nombre && cat.rubros.some(x => igual(x.nombre, nuevo))) return res.status(400).json({ error: `Ya existe el rubro "${nuevo}".` });
+    cat.rubros = cat.rubros.map(x => (x.nombre === nombre ? { ...x, nombre: nuevo } : x));
+    await guardarCatalogo(cat);
+    res.json(cat);
+  } catch (err) {
+    console.error('[finanzas/rubros patch]', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.delete('/rubros', async (req, res) => {
+  try {
+    if (!soloReportes(req, res)) return;
+    const nombre = limpio(req.query.nombre);
+    const cat = await leerCatalogo();
+    const r = cat.rubros.find(x => x.nombre === nombre);
+    if (!r) return res.status(404).json({ error: 'Rubro no encontrado.' });
+    if (r.tipos.length) return res.status(400).json({ error: 'El rubro todavía tiene tipos de gasto: movelos o borralos primero.' });
+    cat.rubros = cat.rubros.filter(x => x.nombre !== nombre);
+    await guardarCatalogo(cat);
+    res.json(cat);
+  } catch (err) {
+    console.error('[finanzas/rubros delete]', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Tipo de gasto (categoría): pertenece a un rubro.
+router.post('/tipos', async (req, res) => {
+  try {
+    if (!soloReportes(req, res)) return;
+    const nombre = limpio(req.body?.nombre), rubro = limpio(req.body?.rubro);
+    if (nombre.length < 2) return res.status(400).json({ error: 'Escribí el nombre del tipo de gasto.' });
+    const cat = await leerCatalogo();
+    if (!cat.rubros.some(r => r.nombre === rubro)) return res.status(400).json({ error: 'Elegí el rubro.' });
+    if (tiposDe(cat).some(t => igual(t, nombre))) return res.status(400).json({ error: `Ya existe el tipo de gasto "${nombre}".` });
+    cat.rubros = cat.rubros.map(r => (r.nombre === rubro ? { ...r, tipos: [...r.tipos, nombre] } : r));
+    await guardarCatalogo(cat);
+    res.status(201).json(cat);
+  } catch (err) {
+    console.error('[finanzas/tipos post]', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.patch('/tipos', async (req, res) => {
+  try {
+    if (!soloReportes(req, res)) return;
+    const nombre = limpio(req.body?.nombre);
+    const cat = await leerCatalogo();
+    const origen = cat.rubros.find(r => r.tipos.includes(nombre));
+    if (!origen) return res.status(404).json({ error: 'Tipo de gasto no encontrado.' });
+    const nuevo = req.body?.nuevoNombre != null ? limpio(req.body.nuevoNombre) : nombre;
+    const rubro = req.body?.rubro != null ? limpio(req.body.rubro) : origen.nombre;
+    if (nuevo.length < 2) return res.status(400).json({ error: 'El nombre es muy corto.' });
+    if (!cat.rubros.some(r => r.nombre === rubro)) return res.status(400).json({ error: 'Rubro inválido.' });
+    if (nuevo !== nombre && tiposDe(cat).some(t => t !== nombre && igual(t, nuevo))) return res.status(400).json({ error: `Ya existe el tipo de gasto "${nuevo}".` });
+    cat.rubros = cat.rubros.map(r => {
+      const sin = r.tipos.filter(t => t !== nombre);
+      if (r.nombre === rubro) {
+        const i = r.nombre === origen.nombre ? r.tipos.indexOf(nombre) : sin.length;
+        sin.splice(i, 0, nuevo);
+      }
+      return { ...r, tipos: sin };
+    });
+    cat.proveedores = cat.proveedores.map(p => (p.tipo === nombre ? { ...p, tipo: nuevo } : p));
+    await guardarCatalogo(cat);
+    const renombrados = nuevo !== nombre ? await renombrarEnGastos('tipo', nombre, nuevo) : 0;
+    res.json({ ...cat, renombrados });
+  } catch (err) {
+    console.error('[finanzas/tipos patch]', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.delete('/tipos', async (req, res) => {
+  try {
+    if (!soloReportes(req, res)) return;
+    const nombre = limpio(req.query.nombre);
+    const cat = await leerCatalogo();
+    if (!tiposDe(cat).includes(nombre)) return res.status(404).json({ error: 'Tipo de gasto no encontrado.' });
+    const provs = cat.proveedores.filter(p => p.tipo === nombre).length;
+    if (provs) return res.status(400).json({ error: `Hay ${provs} proveedor(es) con este tipo: cambiales el tipo primero.` });
+    const usos = await usosEnGastos('tipo', nombre);
+    if (usos) return res.status(400).json({ error: `Hay ${usos} gasto(s) con este tipo: no se puede borrar (podés renombrarlo).` });
+    cat.rubros = cat.rubros.map(r => ({ ...r, tipos: r.tipos.filter(t => t !== nombre) }));
+    await guardarCatalogo(cat);
+    res.json(cat);
+  } catch (err) {
+    console.error('[finanzas/tipos delete]', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.delete('/proveedores', async (req, res) => {
+  try {
+    if (!soloReportes(req, res)) return;
+    const nombre = limpio(req.query.nombre, 80);
+    const cat = await leerCatalogo();
+    if (!cat.proveedores.some(p => p.nombre === nombre)) return res.status(404).json({ error: 'Proveedor no encontrado.' });
+    const usos = await usosEnGastos('proveedor', nombre);
+    if (usos) return res.status(400).json({ error: `Hay ${usos} gasto(s) de este proveedor: no se puede borrar (podés renombrarlo).` });
+    cat.proveedores = cat.proveedores.filter(p => p.nombre !== nombre);
+    await guardarCatalogo(cat);
+    res.json(cat);
+  } catch (err) {
+    console.error('[finanzas/proveedores delete]', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // Cambiar nombre o tipo de un proveedor (solo reportes). Renombrar actualiza
 // también los gastos ya cargados para que el historial siga junto.
 router.patch('/proveedores', async (req, res) => {

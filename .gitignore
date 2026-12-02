@@ -41,3 +41,4 @@ tmpclaude-*
 
 # Temporales de Vite
 *.timestamp-*.mjs
+panel/src/finanzas/__fixtures__/
