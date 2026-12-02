@@ -67,3 +67,9 @@ export function vinosElegidos(p, selecciones) {
   if (!sec) return [];
   return sec.opciones.filter((o) => (selecciones?.[sec.id] || []).includes(o.id)).map((o) => o.nombre.replace(/\s+/g, ' ').trim());
 }
+
+/** Cómo se lee una picada en el carrito: "Picada Signature Charcuterie · Para 4". */
+export function nombrePicada(p) {
+  const { corto, personas } = infoPicada(p);
+  return personas ? `${corto} · Para ${personas}` : corto;
+}

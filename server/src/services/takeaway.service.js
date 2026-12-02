@@ -34,9 +34,18 @@ export const METODOS_PAGO = ['efectivo', 'transferencia', 'tarjeta'];
 // cliente suma a su gusto, como en la heladera del local. Viven en
 // selvaggio_tw_autoservicio y se suman al mapa de "adicionales" (que ya
 // entendían el checkout, la cocina y el bot). Sin precio cargado no se ofrecen.
-export const CATEGORIAS_SUELTOS = ['Platitos', 'Quesos', 'Fiambres', 'Conservas', 'Postres', 'Vinos tintos', 'Vinos blancos', 'Vinos rosados', 'Cócteles', 'Cervezas y gaseosas', 'Otros'];
-export const seVende = (a) => !!a && a.disponible !== false && Number(a.precio) > 0;
-const ordenCategoria = (c) => { const i = CATEGORIAS_SUELTOS.indexOf(c); return i === -1 ? CATEGORIAS_SUELTOS.length : i; };
+// Orden de la web (pedido 2/12): Picadas · Platitos · Quesos · Charcutería ·
+// Conservas y acompañamientos · Vinos · Cervezas y gaseosas · Postres. Sin cócteles.
+export const CATEGORIAS_SUELTOS = ['Platitos', 'Quesos', 'Charcutería', 'Conservas y acompañamientos', 'Vinos tintos', 'Vinos blancos', 'Vinos rosados', 'Cervezas y gaseosas', 'Postres', 'Otros'];
+// Nombres viejos que ya hay cargados.
+const ALIAS_CATEGORIA = { Fiambres: 'Charcutería', Conservas: 'Conservas y acompañamientos' };
+export const categoriaDe = (a) => ALIAS_CATEGORIA[a?.categoria] || a?.categoria || 'Otros';
+// Categorías que ya no se ofrecen (los productos quedan cargados, pero no se venden).
+const CATEGORIAS_FUERA = new Set(['Cócteles']);
+// Se muestra: activo, con precio y de una categoría que se ofrece. Sin stock se muestra pero no se vende.
+export const seMuestra = (a) => !!a && a.activo !== false && Number(a.precio) > 0 && !CATEGORIAS_FUERA.has(categoriaDe(a));
+export const seVende = (a) => seMuestra(a) && a.disponible !== false;
+const ordenCategoria = (c) => { const i = CATEGORIAS_SUELTOS.indexOf(ALIAS_CATEGORIA[c] || c); return i === -1 ? CATEGORIAS_SUELTOS.length : i; };
 export const ordenSueltos = (a, b) => (ordenCategoria(a.categoria) - ordenCategoria(b.categoria)) || ((a.orden || 0) - (b.orden || 0)) || String(a.nombre).localeCompare(String(b.nombre));
 export const DESCUENTO_EFECTIVO = 0.10;
 const MAX_UNIDADES = 50;
@@ -145,12 +154,12 @@ export function armarItems(itemsCliente, { picadas, adicionales, ingredientes })
       const precio = Number(a.precio);
       return {
         cartId: `adic-${it.adicionalId}`, adicionalId: it.adicionalId, tipo: 'adicional',
-        nombre: a.nombre, categoria: a.categoria || '', precio, cantidad, subtotal: precio * cantidad,
+        nombre: a.nombre, categoria: categoriaDe(a), precio, cantidad, subtotal: precio * cantidad,
       };
     }
 
     const p = picadas.get(it.picadaId);
-    if (!p || p.disponible === false) throw err(409, 'Una picada del carrito ya no está disponible');
+    if (!p || p.disponible === false || p.sinStock) throw err(409, 'Una picada del carrito ya no está disponible');
     const selecciones = {};
     for (const s of p.secciones || []) {
       const elegidos = [...new Set(Array.isArray(it.selecciones?.[s.id]) ? it.selecciones[s.id] : [])];
@@ -337,16 +346,18 @@ export async function catalogoPublico() {
     metodosPago: METODOS_PAGO,
     picadas: [...picadas.values()].filter(p => p.disponible !== false).sort(orden).map(p => ({
       id: p.id, nombre: p.nombre, precio: p.precio, descripcion: p.descripcion || '', imagen: p.imagen || null,
+      presentacion: p.presentacion || '', alergenos: p.alergenos || '', maridaje: p.maridaje || '', sinStock: !!p.sinStock,
       secciones: (p.secciones || []).map(s => ({
         id: s.id, nombre: s.nombre, limite: s.limite ?? null, opcional: !!s.opcional,
         opciones: (s.ingredienteIds || []).filter(id => ingredientes.has(id) && ingredientes.get(id).disponible !== false)
           .map(id => ({ id, nombre: ingredientes.get(id).nombre })),
       })),
     })),
-    adicionales: [...adicionales.values()].filter(seVende).sort(ordenSueltos).map(a => ({
-      id: a.id, nombre: a.nombre, precio: Number(a.precio), categoria: a.categoria || 'Otros',
+    adicionales: [...adicionales.values()].filter(seMuestra).sort(ordenSueltos).map(a => ({
+      id: a.id, nombre: a.nombre, precio: Number(a.precio), categoria: categoriaDe(a),
       descripcion: a.descripcion || '', ingredientes: a.ingredientes || '', alergenos: a.alergenos || '',
-      maridaje: a.maridaje || '', imagen: a.imagen || null,
+      presentacion: a.presentacion || '', maridaje: a.maridaje || '', imagen: a.imagen || null,
+      sinStock: a.disponible === false,
     })),
     categoriasSueltos: CATEGORIAS_SUELTOS,
   };
@@ -366,7 +377,7 @@ export async function menuTakeaway() {
     horario: config.horarioDesde != null ? `${config.horarioDesde}:00 a ${config.horarioHasta}:00` : null,
     envioGratisA: config.zonasEnvio || [],
     mediosDePago: ['efectivo (10% de descuento)', 'transferencia', 'tarjeta'],
-    picadas: [...picadas.values()].filter(p => p.disponible !== false).sort(orden).map(p => ({
+    picadas: [...picadas.values()].filter(p => p.disponible !== false && !p.sinStock).sort(orden).map(p => ({
       id: p.id, nombre: p.nombre, precio: p.precio, descripcion: p.descripcion || undefined,
       secciones: (p.secciones || []).map(s => ({
         id: s.id, nombre: s.nombre, elegirHasta: s.limite, obligatoria: !s.opcional,
@@ -375,7 +386,7 @@ export async function menuTakeaway() {
     })),
     // Autoservicio: se piden con { adicionalId, cantidad }.
     autoservicio: [...adicionales.values()].filter(seVende).sort(ordenSueltos).map(a => ({
-      adicionalId: a.id, categoria: a.categoria || 'Otros', nombre: a.nombre, precio: Number(a.precio),
+      adicionalId: a.id, categoria: categoriaDe(a), nombre: a.nombre, precio: Number(a.precio),
       ...(a.descripcion && { descripcion: a.descripcion }),
       ...(a.alergenos && a.alergenos !== 'Ninguno conocido' && { alergenos: a.alergenos }),
       ...(a.maridaje && { maridaje: a.maridaje }),

@@ -1,9 +1,13 @@
 import { useMemo, useState } from 'react';
 import { pesos } from '../api.js';
-import { infoPicada, subtituloPicada } from './picadas.js';
-import { vaCon, esVino, cepaDeVino, tipoVino, colorCepa, etiquetaCepa } from './maridaje.js';
+import { familias, infoPicada } from './picadas.js';
+import { vaCon, esVino, esBebida, cepaDeVino, tipoVino, colorCepa, etiquetaCepa } from './maridaje.js';
+import Foto from './Foto.jsx';
 
 const VINOS = 'Vinos';
+// Orden pedido 2/12 (Picadas va primero). Cócteles ya no se ofrecen.
+const ORDEN = ['Platitos', 'Quesos', 'Charcutería', 'Conservas y acompañamientos', 'Vinos tintos', 'Vinos blancos', 'Vinos rosados', 'Cervezas y gaseosas', 'Postres'];
+const FUERA = /^c[oó]cteles$/i;
 
 /**
  * "Abrí la heladera": pestañas sticky con las categorías que hay de verdad.
@@ -12,8 +16,8 @@ const VINOS = 'Vinos';
  */
 export default function Autoservicio({ catalogo, cantidad, cantidadPicada, onSumar, onPicada, onDetalle, cepasPedido }) {
   const tabs = useMemo(() => {
-    const orden = catalogo.categoriasSueltos || [];
-    const cats = [...new Set(catalogo.adicionales.map((a) => (esVino(a.categoria) ? VINOS : a.categoria)))]
+    const orden = ORDEN;
+    const cats = [...new Set(catalogo.adicionales.filter((a) => !FUERA.test(a.categoria)).map((a) => (esVino(a.categoria) ? VINOS : a.categoria)))]
       .sort((x, y) => {
         const ix = x === VINOS ? orden.findIndex(esVino) : orden.indexOf(x);
         const iy = y === VINOS ? orden.findIndex(esVino) : orden.indexOf(y);
@@ -31,8 +35,8 @@ export default function Autoservicio({ catalogo, cantidad, cantidadPicada, onSum
   }
 
   const productos = catalogo.adicionales.filter((a) => (actual === VINOS ? esVino(a.categoria) : a.categoria === actual));
-  const conFoto = productos.filter((a) => a.imagen).length;
-  const enGrilla = actual !== VINOS && productos.length > 0 && conFoto >= productos.length / 2;
+  // Comida en grilla de fotos 4:5 (sin foto: fondo oscuro con el nombre); bebidas en lista.
+  const enGrilla = actual !== VINOS && !esBebida(actual);
 
   return (
     <section className="ta-sec-block ta-auto" id="autoservicio" aria-labelledby="ta-auto-h">
@@ -52,24 +56,7 @@ export default function Autoservicio({ catalogo, cantidad, cantidadPicada, onSum
       <div id="autoservicio-lista" role="tabpanel" aria-labelledby={`ta-tab-${actual}`} className="ta-auto__body">
         {actual === 'Picadas' && (
           <div className="ta-rail">
-            {catalogo.picadas.map((p) => {
-              const n = cantidadPicada(p.id);
-              const { corto } = infoPicada(p);
-              return (
-                <article key={p.id} className="ta-story">
-                  {p.imagen && <img src={p.imagen} alt="" loading="lazy" />}
-                  <div className="ta-story__ov">
-                    <p className="ta-k">{subtituloPicada(p)}</p>
-                    <h3 className="ta-h3">{corto}</h3>
-                    {p.descripcion && <p className="ta-story__d">{p.descripcion}</p>}
-                    <div className="ta-row">
-                      <span className="ta-precio">{pesos(p.precio)}</span>
-                      <button type="button" className={`ta-plus${n ? ' on' : ''}`} aria-label={`Armar ${p.nombre}${n ? ` (llevás ${n})` : ''}`} onClick={() => onPicada(p)}>{n ? `×${n}` : '+'}</button>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
+            {familias(catalogo.picadas).map((f) => <PicadaCard key={f.nombre} familia={f} cantidadPicada={cantidadPicada} onPicada={onPicada} />)}
           </div>
         )}
 
@@ -81,14 +68,15 @@ export default function Autoservicio({ catalogo, cantidad, cantidadPicada, onSum
               const n = cantidad(a.id);
               const c = vaCon(a);
               return (
-                <li key={a.id} className="ta-card">
+                <li key={a.id} className={`ta-card${a.sinStock ? ' ta-card--sin' : ''}`}>
                   <button type="button" className="ta-card__abrir" onClick={() => onDetalle(a)} aria-label={`Ver ${a.nombre}`}>
-                    <span className="ta-card__ph">{a.imagen ? <img src={a.imagen} alt="" loading="lazy" /> : <span className="ta-card__sin" aria-hidden="true">✦</span>}</span>
+                    <span className="ta-card__ph"><Foto src={a.imagen} nombre={a.nombre} />{a.sinStock && <span className="ta-agotado">Sin stock</span>}</span>
                     <b className="ta-card__n">{a.nombre}</b>
+                    {a.presentacion && <span className="ta-va ta-va--p">{a.presentacion}</span>}
                     {c && <span className="ta-va">✦ {etiquetaCepa(c)}</span>}
                     <span className="ta-precio ta-precio--s">{pesos(a.precio)}</span>
                   </button>
-                  <button type="button" className={`ta-plus ta-card__plus${n ? ' on' : ''}`} aria-label={`Sumar ${a.nombre}${n ? ` (llevás ${n})` : ''}`} onClick={() => onSumar(a)}>{n ? `×${n}` : '+'}</button>
+                  {!a.sinStock && <button type="button" className={`ta-plus ta-card__plus${n ? ' on' : ''}`} aria-label={`Sumar ${a.nombre}${n ? ` (llevás ${n})` : ''}`} onClick={() => onSumar(a)}>{n ? `×${n}` : '+'}</button>}
                 </li>
               );
             })}
@@ -112,7 +100,9 @@ export default function Autoservicio({ catalogo, cantidad, cantidadPicada, onSum
                     {c && <span className="ta-va">✦ Va con {etiquetaCepa(c)}</span>}
                   </span>
                   <span className="ta-precio ta-precio--s">{pesos(a.precio)}</span>
-                  <button type="button" className={`ta-plus${n ? ' on' : ''}`} aria-label={`Sumar ${a.nombre}${n ? ` (llevás ${n})` : ''}`} onClick={() => onSumar(a)}>{n ? `×${n}` : '+'}</button>
+                  {a.sinStock
+                    ? <span className="ta-agotado ta-agotado--l">Sin stock</span>
+                    : <button type="button" className={`ta-plus${n ? ' on' : ''}`} aria-label={`Sumar ${a.nombre}${n ? ` (llevás ${n})` : ''}`} onClick={() => onSumar(a)}>{n ? `×${n}` : '+'}</button>}
                 </li>
               );
             })}
@@ -156,11 +146,44 @@ function Vinos({ vinos, cantidad, onSumar, cepasPedido }) {
                 {rec && <span className="ta-va">✦ Recomendado para tu pedido</span>}
               </span>
               <span className="ta-precio ta-precio--s">{pesos(v.precio)}</span>
-              <button type="button" className={`ta-plus${n ? ' on' : ''}`} aria-label={`Sumar ${v.nombre}${n ? ` (llevás ${n})` : ''}`} onClick={() => onSumar(v)}>{n ? `×${n}` : '+'}</button>
+              {v.sinStock
+                ? <span className="ta-agotado ta-agotado--l">Sin stock</span>
+                : <button type="button" className={`ta-plus${n ? ' on' : ''}`} aria-label={`Sumar ${v.nombre}${n ? ` (llevás ${n})` : ''}`} onClick={() => onSumar(v)}>{n ? `×${n}` : '+'}</button>}
             </li>
           );
         })}
       </ul>
     </>
+  );
+}
+
+/** Una picada con sus variantes (Para 2 / Para 4): el selector cambia precio y lo que incluye. */
+function PicadaCard({ familia, cantidadPicada, onPicada }) {
+  const vars = [...familia.variantes].sort((a, b) => (a.personas ?? 0) - (b.personas ?? 0));
+  const [i, setI] = useState(0);
+  const p = vars[i].p;
+  const { vinos } = infoPicada(p);
+  const n = vars.reduce((s, v) => s + cantidadPicada(v.p.id), 0);
+  const incluye = [vinos && `${vinos} ${vinos === 1 ? 'botella' : 'botellas'} de vino`, p.presentacion].filter(Boolean).join(' · ');
+  return (
+    <article className="ta-story">
+      {p.imagen ? <img src={p.imagen} alt="" loading="lazy" /> : <span className="ta-sinfoto ta-story__sin" aria-hidden="true" />}
+      <div className="ta-story__ov">
+        {vars.length > 1 && (
+          <div className="ta-pseg" role="group" aria-label={`Tamaño de ${familia.nombre}`}>
+            {vars.map((v, k) => <button key={v.p.id} type="button" aria-pressed={k === i} onClick={() => setI(k)}>Para {v.personas}</button>)}
+          </div>
+        )}
+        <h3 className="ta-h3">{familia.nombre}</h3>
+        {incluye && <p className="ta-k ta-story__inc">Incluye {incluye}</p>}
+        {p.descripcion && <p className="ta-story__d">{p.descripcion}</p>}
+        <div className="ta-row">
+          <span className="ta-precio">{pesos(p.precio)}</span>
+          {p.sinStock
+            ? <span className="ta-agotado ta-agotado--l">Sin stock</span>
+            : <button type="button" className={`ta-plus${n ? ' on' : ''}`} aria-label={`Armar ${familia.nombre} para ${vars[i].personas}${n ? ` (llevás ${n})` : ''}`} onClick={() => onPicada(p)}>{n ? `×${n}` : '+'}</button>}
+        </div>
+      </div>
+    </article>
   );
 }

@@ -2,12 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, pesos, waLink } from '../api.js';
 import ArmarPicada from '../takeaway/ArmarPicada.jsx';
-import Concierge from '../takeaway/Concierge.jsx';
+import Experiencia from '../takeaway/Experiencia.jsx';
 import Autoservicio from '../takeaway/Autoservicio.jsx';
 import Pedido from '../takeaway/Pedido.jsx';
 import Hoja from '../takeaway/Hoja.jsx';
+import Foto from '../takeaway/Foto.jsx';
 import { etiquetaFecha } from '../takeaway/fechas.js';
-import { infoPicada } from '../takeaway/picadas.js';
+import { nombrePicada, seleccionesSugeridas } from '../takeaway/picadas.js';
+import { alternativas, sinDatos } from '../takeaway/armado.js';
 import { vaCon, vinosPara, esVino, etiquetaCepa } from '../takeaway/maridaje.js';
 import '../styles/takeaway3.css';
 
@@ -37,6 +39,8 @@ export default function TakeAway() {
   const [pedidoListo, setPedidoListo] = useState(null);
   const [toast, setToast] = useState(null); // { msg, accion?, label? }
   const [bump, setBump] = useState(0);
+  const [respuestas, setRespuestas] = useState(null); // las de la Experiencia a medida (para "Cambiar")
+  const [reinicio, setReinicio] = useState(0);
   const toastT = useRef(null);
 
   const cargar = useCallback(() => {
@@ -51,7 +55,8 @@ export default function TakeAway() {
   useEffect(() => {
     if (!catalogo) return;
     const ids = new Set([...catalogo.picadas.map((p) => p.id), ...catalogo.adicionales.map((a) => a.id)]);
-    setCarrito((c) => c.filter((i) => ids.has(i.picadaId || i.adicionalId)));
+    const agotados = new Set(catalogo.adicionales.filter((a) => a.sinStock).map((a) => a.id));
+    setCarrito((c) => c.filter((i) => ids.has(i.picadaId || i.adicionalId) && !agotados.has(i.adicionalId)));
   }, [catalogo]);
 
   const picadaPorId = useMemo(() => new Map((catalogo?.picadas || []).map((p) => [p.id, p])), [catalogo]);
@@ -61,14 +66,14 @@ export default function TakeAway() {
   const lineas = carrito.map((i) => {
     if (i.adicionalId) {
       const a = adicionalPorId.get(i.adicionalId);
-      return { ...i, nombre: a?.nombre ?? '', precio: a?.precio ?? 0, imagen: a?.imagen || null, detalle: [] };
+      return { ...i, tipo: 'adicional', a, nombre: a?.nombre ?? '', precio: a?.precio ?? 0, imagen: a?.imagen || null, detalle: [], sinDatos: !!(a && i.armado && sinDatos(a, respuestas?.evitar)) };
     }
     const p = picadaPorId.get(i.picadaId);
     const detalle = (p?.secciones || []).map((s) => {
       const nombres = s.opciones.filter((o) => (i.selecciones?.[s.id] || []).includes(o.id)).map((o) => o.nombre.replace(/\s+/g, ' ').trim());
       return nombres.length ? `${s.nombre}: ${nombres.join(', ')}` : null;
     }).filter(Boolean);
-    return { ...i, nombre: p?.nombre ?? '', precio: p?.precio ?? 0, imagen: p?.imagen || null, detalle };
+    return { ...i, tipo: 'picada', picada: p, nombre: p ? nombrePicada(p) : '', precio: p?.precio ?? 0, imagen: p?.imagen || null, detalle, sinDatos: !!(p && i.armado && sinDatos(p, respuestas?.evitar)) };
   });
   const subtotal = lineas.reduce((a, l) => a + l.precio * l.cantidad, 0);
   const unidades = lineas.reduce((a, l) => a + l.cantidad, 0);
@@ -113,21 +118,48 @@ export default function TakeAway() {
       : [...c, { ...item, key: nuevaKey() }]));
     setBump((b) => b + 1);
     setHoja(key ? { tipo: 'pedido' } : null);
-    if (!key) avisar({ msg: <>Sumaste <b>{infoPicada(picadaPorId.get(item.picadaId)).corto}</b>.</> });
+    if (!key) avisar({ msg: <>Sumaste <b>{nombrePicada(picadaPorId.get(item.picadaId))}</b>.</> });
   }
 
-  function sumarPropuesta(prop) {
+  // Experiencia a medida: el pedido armado reemplaza al armado anterior (lo sumado a mano queda).
+  function cargarArmado(ls, r) {
+    const nuevos = ls.map((l) => (l.tipo === 'picada'
+      ? { key: nuevaKey(), picadaId: l.picada.id, selecciones: l.selecciones, cantidad: l.cantidad, armado: true }
+      : { key: `a-${l.a.id}`, adicionalId: l.a.id, cantidad: l.cantidad, armado: true }));
     setCarrito((c) => {
-      let out = [...c];
-      for (const { p, cantidad, selecciones } of prop.picadas) out.push({ key: nuevaKey(), picadaId: p.id, selecciones, cantidad });
-      for (const a of prop.platitos) {
-        const ya = out.find((x) => x.adicionalId === a.id);
-        out = ya ? out.map((x) => (x === ya ? { ...x, cantidad: x.cantidad + 1 } : x)) : [...out, { key: `a-${a.id}`, adicionalId: a.id, cantidad: 1 }];
-      }
-      return out;
+      const aMano = c.filter((x) => !x.armado && !nuevos.some((n) => n.adicionalId && n.adicionalId === x.adicionalId));
+      return [...nuevos, ...aMano];
     });
+    setRespuestas(r);
     setBump((b) => b + 1);
-    avisar({ msg: 'Tu experiencia quedó armada. Podés ajustarla cuando quieras.', accion: () => setHoja({ tipo: 'pedido' }), label: 'Ver' });
+    setHoja({ tipo: 'pedido' });
+  }
+
+  function reempezar() {
+    setCarrito((c) => c.filter((x) => !x.armado));
+    setRespuestas(null);
+    setReinicio((n) => n + 1);
+    setHoja(null);
+    setTimeout(() => document.getElementById('a-medida')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+  }
+
+  const alternativasDe = (l) => alternativas(catalogo, l, { evitar: respuestas?.evitar || [], enPedido: carrito.map((x) => x.adicionalId).filter(Boolean) })
+    .map((p) => (l.tipo === 'picada' ? { ...p, nombreCorto: nombrePicada(p) } : p));
+
+  function reemplazar(l, p) {
+    setCarrito((c) => c.map((x) => {
+      if (x.key !== l.key) return x;
+      return l.tipo === 'picada'
+        ? { ...x, picadaId: p.id, selecciones: seleccionesSugeridas(p, respuestas?.vino) }
+        : { ...x, key: `a-${p.id}`, adicionalId: p.id };
+    }));
+  }
+
+  const quitar = (key) => setCarrito((c) => c.filter((x) => x.key !== key));
+
+  function agregarMas() {
+    setHoja(null);
+    setTimeout(() => document.getElementById('autoservicio')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
   }
 
   const cerrarHoja = useCallback(() => setHoja(null), []);
@@ -149,13 +181,10 @@ export default function TakeAway() {
           <nav className="ta-3 ta-fade ta-d3" aria-label="Elegí cómo armar tu pedido">
             {activo !== false && (
               <>
-                <a className="ta-3o on" href="#concierge"><span className="t">Experiencia a medida</span><span className="d">La arma Selvaggio para vos</span><span className="ar" aria-hidden="true">→</span></a>
+                <a className="ta-3o on" href="#a-medida"><span className="t">Experiencia a medida</span><span className="d">La arma Selvaggio para vos</span><span className="ar" aria-hidden="true">→</span></a>
                 <a className="ta-3o" href="#autoservicio"><span className="t">Autoservicio</span><span className="d">Elegís vos, como en la heladera</span><span className="ar" aria-hidden="true">→</span></a>
               </>
             )}
-            <a className="ta-3o" href={waLink(UVITA)} target="_blank" rel="noopener noreferrer">
-              <span className="t">Armar con Uvita <IconoWa /></span><span className="d">Nuestra asistente te lo arma por WhatsApp</span><span className="ar" aria-hidden="true">→</span>
-            </a>
           </nav>
           {catalogo && (
             <dl className="ta-facts ta-fade ta-d4">
@@ -183,7 +212,7 @@ export default function TakeAway() {
 
       {activo && (
         <>
-          <Concierge catalogo={catalogo} onSumarTodo={sumarPropuesta} />
+          <Experiencia catalogo={catalogo} reinicio={reinicio} onArmado={cargarArmado} />
           <Autoservicio
             catalogo={catalogo}
             cantidad={cantidadAdicional}
@@ -212,7 +241,7 @@ export default function TakeAway() {
         <div className="ta-float">
           <button type="button" key={bump} className="ta-float__btn" onClick={() => setHoja({ tipo: 'pedido' })} aria-label={`Ver tu pedido: ${unidades} ${unidades === 1 ? 'ítem' : 'ítems'}, ${pesos(subtotal)}`}>
             <span className="ta-thumbs" aria-hidden="true">
-              {lineas.slice(-4).map((l) => (l.imagen ? <img key={l.key} src={l.imagen} alt="" /> : <span key={l.key}>✦</span>))}
+              {lineas.slice(-4).map((l) => (l.imagen ? <img key={l.key} src={l.imagen} alt="" /> : <span key={l.key}>{l.nombre.slice(0, 1)}</span>))}
             </span>
             <span className="ta-float__l">Tu pedido<b>{pesos(subtotal)} · {unidades} {unidades === 1 ? 'ítem' : 'ítems'}</b></span>
             <span className="ta-float__go">Ver</span>
@@ -234,7 +263,13 @@ export default function TakeAway() {
           carrito={carrito}
           lineas={lineas}
           subtotal={subtotal}
+          armado={carrito.some((x) => x.armado)}
+          alternativasDe={alternativasDe}
           onCantidad={cambiarCantidad}
+          onQuitar={quitar}
+          onReemplazar={reemplazar}
+          onAgregarMas={agregarMas}
+          onReempezar={reempezar}
           onEditar={(l) => setHoja({ tipo: 'picada', picada: picadaPorId.get(l.picadaId), inicial: l, key: l.key })}
           onCerrar={cerrarHoja}
           onListo={(p) => { setPedidoListo(p); setCarrito([]); setHoja(null); window.scrollTo(0, 0); }}
@@ -269,10 +304,11 @@ function DetalleProducto({ a, vinos, cantidad, cantidadDe, onSumar, onCerrar }) 
   return (
     <Hoja etiqueta={a.nombre} onCerrar={onCerrar}>
       <div className="ta-det">
-        {a.imagen && <img className="ta-det__img" src={a.imagen} alt={a.nombre} />}
+        <Foto src={a.imagen} nombre={a.nombre} className="ta-det__img" />
         <p className="ta-k ta-det__k">{a.categoria}</p>
         <h3 className="ta-h3">{a.nombre}</h3>
         {a.descripcion && <p className="ta-det__p">{a.descripcion}</p>}
+        {a.presentacion && <p className="ta-det__al">{a.presentacion}</p>}
         {alergenos && <p className="ta-det__al">Alérgenos: {alergenos}</p>}
         {a.maridaje && <p className="ta-det__al">Maridaje de la casa: {a.maridaje}</p>}
         {cepa && vino && (
@@ -284,19 +320,12 @@ function DetalleProducto({ a, vinos, cantidad, cantidadDe, onSumar, onCerrar }) 
         )}
         <div className="ta-row ta-det__pie">
           <span className="ta-precio">{pesos(a.precio)}</span>
-          <button type="button" className="ta-btn" onClick={() => { onSumar(a); onCerrar(); }}>{cantidad ? `Sumar otro (llevás ${cantidad})` : 'Sumar a mi experiencia'}</button>
+          {a.sinStock
+            ? <span className="ta-agotado ta-agotado--l">Sin stock</span>
+            : <button type="button" className="ta-btn" onClick={() => { onSumar(a); onCerrar(); }}>{cantidad ? `Sumar otro (llevás ${cantidad})` : 'Sumar al pedido'}</button>}
         </div>
       </div>
     </Hoja>
-  );
-}
-
-function IconoWa() {
-  return (
-    <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" style={{ verticalAlign: '-2px', marginLeft: 4 }}>
-      <path d="M3.5 20.5l1.3-4.2A8.5 8.5 0 1 1 8 19.4z" />
-      <path d="M9 8.8c0 3.3 2.9 6.2 6.2 6.2l1.1-1.6-1.9-.9-.9.8c-1.1-.4-2.3-1.6-2.7-2.7l.8-.9-.9-1.9z" />
-    </svg>
   );
 }
 

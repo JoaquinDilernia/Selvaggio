@@ -82,11 +82,22 @@ test('autoservicio: un producto suelto sin precio u oculto no se vende', async (
   assert.equal(seVende({ precio: 5000 }), true);
 });
 
+test('autoservicio: sin stock se muestra pero no se vende; inactivo y cócteles no se muestran', async () => {
+  const { seVende, seMuestra, categoriaDe } = await import('./takeaway.service.js');
+  assert.equal(seMuestra({ precio: 5000, disponible: false }), true);
+  assert.equal(seVende({ precio: 5000, disponible: false }), false);
+  assert.equal(seMuestra({ precio: 5000, activo: false }), false);
+  assert.equal(seMuestra({ precio: 5000, categoria: 'Cócteles' }), false);
+  assert.equal(categoriaDe({ categoria: 'Fiambres' }), 'Charcutería');
+  assert.equal(categoriaDe({ categoria: 'Conservas' }), 'Conservas y acompañamientos');
+});
+
 test('autoservicio: orden de la góndola por categoría y después por orden', async () => {
   const { ordenSueltos } = await import('./takeaway.service.js');
   const l = [
     { nombre: 'Malbec', categoria: 'Vinos tintos' }, { nombre: 'Honey', categoria: 'Platitos', orden: 2 },
     { nombre: 'Floré', categoria: 'Platitos', orden: 1 }, { nombre: 'Raro', categoria: 'Nueva' }, { nombre: 'Azul', categoria: 'Quesos' },
+    { nombre: 'Tiramisú', categoria: 'Postres' }, { nombre: 'Salame', categoria: 'Fiambres' },
   ].sort(ordenSueltos).map(x => x.nombre);
-  assert.deepEqual(l, ['Floré', 'Honey', 'Azul', 'Malbec', 'Raro']);
+  assert.deepEqual(l, ['Floré', 'Honey', 'Azul', 'Salame', 'Malbec', 'Tiramisú', 'Raro']);
 });

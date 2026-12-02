@@ -1047,3 +1047,29 @@
 
 .atw__zona-add-btn:hover:not(:disabled) { border-color: #2a2420; color: #2a2420; }
 .atw__zona-add-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Pedido 2/12: variantes, aclaraciones, foto 4:5 con recorte, activo / sin stock */
+.atw__sub { margin: 14px 0 8px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #7c3f2f; }
+.atw__cont { float: right; font-weight: 400; color: #a39a90; }
+.atw__variantes { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-bottom: 12px; }
+.atw__variante { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 8px 12px; border: 1px solid #e8e2d9; border-radius: 8px; background: #fff; }
+.atw__variante label { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.atw__variante input { padding: 6px 8px; border: 1px solid #ddd5cb; border-radius: 4px; }
+.atw__estado { display: flex; gap: 20px; flex-wrap: wrap; margin: 14px 0; }
+.atw__estado .atw__toggle-wrap { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.atw__foto { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
+.atw__foto-prev { width: 120px; aspect-ratio: 4 / 5; border-radius: 8px; overflow: hidden; background: #1a1416; flex: none; }
+.atw__foto-prev img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.atw__foto-sin { display: flex; height: 100%; align-items: center; justify-content: center; padding: 10px; text-align: center; font-size: 11px; color: #e8dccd; line-height: 1.3; }
+.atw__foto-acc { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 8px; }
+.atw__foto-hint { margin: 0; font-size: 12px; color: #8a7e76; }
+.atw__prod-card__img--45 { aspect-ratio: 4 / 5; height: auto !important; object-fit: cover; }
+.atw__sinfoto { display: flex; align-items: center; justify-content: center; padding: 16px; background: #1a1416; color: #f3ece1; font-family: Georgia, serif; font-size: 18px; text-align: center; }
+.atw__recorte { max-width: 400px; }
+.atw__recorte-hint { margin: 0 0 10px; font-size: 12.5px; color: #8a7e76; }
+.atw__recorte-error { margin: 0 0 10px; padding: 8px 12px; border-radius: 6px; background: #fdecea; color: #b3261e; font-size: 13px; }
+.atw__recorte-marco { position: relative; margin: 0 auto; overflow: hidden; border-radius: 8px; background: #111; cursor: grab; touch-action: none; user-select: none; box-shadow: 0 0 0 2px #7c3f2f; }
+.atw__recorte-marco:active { cursor: grabbing; }
+.atw__recorte-marco img { position: absolute; left: 0; top: 0; max-width: none; pointer-events: none; transform-origin: 0 0; }
+.atw__recorte-zoom { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 13px; }
+.atw__recorte-zoom input { flex: 1; }

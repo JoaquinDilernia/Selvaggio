@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { api, pesos } from '../api.js';
 import { fechasRetiro, etiquetaFecha } from './fechas.js';
 import Hoja from './Hoja.jsx';
+import Foto from './Foto.jsx';
 
 const PAGOS = [
   { id: 'efectivo', nombre: 'Efectivo' },
@@ -10,39 +11,62 @@ const PAGOS = [
 ];
 
 /** Hoja del pedido: primero el carrito, después los datos y el checkout real. */
-export default function Pedido({ catalogo, carrito, lineas, subtotal, onCantidad, onEditar, onCerrar, onListo }) {
+export default function Pedido({ catalogo, carrito, lineas, subtotal, armado, alternativasDe, onCantidad, onQuitar, onReemplazar, onEditar, onAgregarMas, onReempezar, onCerrar, onListo }) {
   const [etapa, setEtapa] = useState('carrito');
+  const [cambiando, setCambiando] = useState(null); // key de la línea con alternativas abiertas
   return (
-    <Hoja etiqueta="Tu pedido" onCerrar={onCerrar}>
+    <Hoja etiqueta={armado ? 'Tu pedido armado' : 'Tu pedido'} onCerrar={onCerrar}>
       {etapa === 'carrito' || !lineas.length ? (
         <>
-          <h3 className="ta-h3 ta-hoja__t">Tu <span className="ta-script">pedido</span></h3>
+          <h3 className="ta-h3 ta-hoja__t">Tu pedido {armado && <span className="ta-script">armado</span>}</h3>
           {!lineas.length && <p className="ta-mut">Todavía no elegiste nada.</p>}
           <ul className="ta-lis">
-            {lineas.map((l) => (
-              <li key={l.key} className="ta-li">
-                {l.imagen ? <img src={l.imagen} alt="" /> : <span className="ta-dot" aria-hidden="true">✦</span>}
-                <span className="ta-li__n">
-                  {l.nombre}
-                  <small>{pesos(l.precio)}</small>
-                  {l.detalle.map((d) => <small key={d} className="ta-li__det">{d}</small>)}
-                  {l.picadaId && <button type="button" className="ta-link" onClick={() => onEditar(l)}>Cambiar</button>}
-                </span>
-                <span className="ta-qty ta-qty--s" role="group" aria-label={`Cantidad de ${l.nombre}`}>
-                  <button type="button" aria-label={`Una menos de ${l.nombre}`} onClick={() => onCantidad(l.key, -1)}>−</button>
-                  <output>{l.cantidad}</output>
-                  <button type="button" aria-label={`Una más de ${l.nombre}`} onClick={() => onCantidad(l.key, 1)}>+</button>
-                </span>
-              </li>
-            ))}
+            {lineas.map((l) => {
+              const alts = cambiando === l.key ? alternativasDe(l) : null;
+              return (
+                <li key={l.key} className="ta-li ta-li--c">
+                  <div className="ta-li__fila">
+                    <Foto src={l.imagen} nombre={l.nombre} className="ta-li__ph" />
+                    <span className="ta-li__n">
+                      {l.nombre}
+                      <small>{pesos(l.precio)}{l.sinDatos ? ' · revisá alérgenos' : ''}</small>
+                      {l.detalle.map((d) => <small key={d} className="ta-li__det">{d}</small>)}
+                      <span className="ta-li__acc">
+                        <button type="button" className="ta-link" aria-expanded={cambiando === l.key} onClick={() => setCambiando((k) => (k === l.key ? null : l.key))}>Cambiar</button>
+                        {l.picadaId && <button type="button" className="ta-link" onClick={() => onEditar(l)}>Elegir vino</button>}
+                      </span>
+                    </span>
+                    <span className="ta-qty ta-qty--s" role="group" aria-label={`Cantidad de ${l.nombre}`}>
+                      <button type="button" aria-label={`Una menos de ${l.nombre}`} onClick={() => onCantidad(l.key, -1)}>−</button>
+                      <output>{l.cantidad}</output>
+                      <button type="button" aria-label={`Una más de ${l.nombre}`} onClick={() => onCantidad(l.key, 1)}>+</button>
+                    </span>
+                    <button type="button" className="ta-li__x" aria-label={`Sacar ${l.nombre}`} onClick={() => onQuitar(l.key)}>×</button>
+                  </div>
+                  {alts && (
+                    <div className="ta-alts">
+                      {alts.length ? alts.map((p) => (
+                        <button key={p.id} type="button" className="ta-alt" onClick={() => { onReemplazar(l, p); setCambiando(null); }}>
+                          <Foto src={p.imagen} nombre={p.nombreCorto || p.nombre} className="ta-alt__ph" />
+                          <span className="ta-alt__n">{p.nombreCorto || p.nombre}</span>
+                          <span className="ta-alt__p">{pesos(p.precio)}</span>
+                        </button>
+                      )) : <p className="ta-mut ta-small">No hay otra opción parecida hoy.</p>}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
           </ul>
+          <button type="button" className="ta-mas" onClick={onAgregarMas}>+ Agregar algo más</button>
           {lineas.length > 0 && (
             <>
-              <div className="ta-tot"><div className="ta-tot__big"><span>Subtotal</span><span>{pesos(subtotal)}</span></div></div>
+              <div className="ta-tot"><div className="ta-tot__big"><span>Total</span><span>{pesos(subtotal)}</span></div></div>
               <p className="ta-mut ta-small">El descuento por efectivo y el cupón se aplican en el paso siguiente.</p>
-              <button type="button" className="ta-btn ta-btn--full" onClick={() => setEtapa('datos')}>Continuar</button>
+              <button type="button" className="ta-btn ta-btn--full" onClick={() => setEtapa('datos')}>Confirmar pedido</button>
             </>
           )}
+          {armado && <button type="button" className="ta-back ta-reempezar" onClick={onReempezar}>↺ Volver a empezar</button>}
         </>
       ) : (
         <Checkout catalogo={catalogo} carrito={carrito} lineas={lineas} onVolver={() => setEtapa('carrito')} onListo={onListo} />
