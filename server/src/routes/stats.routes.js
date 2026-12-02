@@ -4,6 +4,7 @@ import { getDb } from '../services/firebase.service.js';
 import { getEscalatedDocs } from '../services/conversation.service.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { aggregateConversations, hadActivityInRange, arMidnight, fromArWallClock, toDate, isoDate, previousRange } from '../services/statsAggregate.js';
+import { atencionPorAgente, esperandoPorCola } from '../services/statsAtencion.js';
 import { waitingSummary } from '../services/waiting.js';
 import { resumirReservasBot } from '../services/botReservasStats.js';
 import { resumirCavaMensual, detalleCavaMes, conChatDelBot } from '../services/cavaMensual.js';
@@ -92,6 +93,14 @@ router.get('/', async (req, res) => {
     const current = aggregateConversations(conversations, { startMs, endMs, agents, areas, botConfig });
     const prev = aggregateConversations(prevConversations, { startMs: prevStartMs, endMs: prevEndMs, agents, areas, botConfig });
 
+    // Atención del equipo: mensajes que le entran a cada agente y cuánto tarda.
+    const atencion = {
+      agentes: atencionPorAgente(conversations, { startMs, endMs, agents, botConfig }),
+      agentesPrev: atencionPorAgente(prevConversations, { startMs: prevStartMs, endMs: prevEndMs, agents, botConfig })
+        .map(a => ({ id: a.id, recibidos: a.recibidos, medianaMin: a.medianaMin })),
+      esperando: esperandoPorCola(awaitingSnap.docs.map(d => d.data()), { agents, areas }),
+    };
+
     const pending = conversations.filter(c => {
       const s = c.status ?? 'bot';
       return s !== 'resolved' && s !== 'bot_archived';
@@ -123,6 +132,7 @@ router.get('/', async (req, res) => {
       dailyTrend: current.dailyTrend,
       byBusinessHours: current.byBusinessHours,
       byReason: current.byReason,
+      atencion,
       previous: {
         total: prev.total,
         conversationsStarted: prev.conversationsStarted,

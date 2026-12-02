@@ -421,3 +421,12 @@
 .cavaLink { background: none; border: 0; padding: 0; font: inherit; color: var(--brand); text-decoration: underline; cursor: pointer; white-space: nowrap; }
 .cavaSin { opacity: .6; font-size: 12px; }
 .cavaComent { display: block; opacity: .7; font-size: 12px; max-width: 280px; }
+
+/* Atención del equipo */
+.num { text-align: right !important; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.teamName { display: inline-flex; align-items: center; gap: 8px; }
+.teamName > span:last-child { display: flex; flex-direction: column; }
+.teamVs { color: var(--mute); font-size: 10.5px; font-weight: 400; }
+.teamN { color: var(--mute); }
+.teamWait { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12px; }
+.teamChip { padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--brand) 8%, white); border: 1px solid var(--line); }

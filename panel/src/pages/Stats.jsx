@@ -273,6 +273,8 @@ function StatsBody({ data, botName, animate, qs }) {
         <AgentCard byAgent={data.byAgent ?? []} total={total} botName={botName} />
       </div>
 
+      {data.atencion && <TeamCard atencion={data.atencion} />}
+
       {data.byReason?.length > 0 && <ReasonStats key={`why-${qs}`} byReason={data.byReason} botName={botName} />}
 
       {data.labelCounts?.length > 0 && (
@@ -655,6 +657,77 @@ function AgentCard({ byAgent, total, botName }) {
           </div>
         );
       })}
+    </section>
+  );
+}
+
+// Atención del equipo: mensajes que le entran a cada agente y cuánto tarda en
+// contestarlos (mediana y % rápido; el promedio lo infla lo que entra de noche).
+function TeamCard({ atencion }) {
+  const agentes = atencion.agentes ?? [];
+  const prev = new Map((atencion.agentesPrev ?? []).map(a => [a.id, a]));
+  const esperando = atencion.esperando ?? [];
+  const pctTxt = (v) => (v == null ? '—' : v + '%');
+  const vs = (a) => {
+    const p = prev.get(a.id);
+    if (!p || !p.recibidos) return null;
+    const d = Math.round(((a.recibidos - p.recibidos) / p.recibidos) * 100);
+    return <small className={styles.teamVs}>{d > 0 ? '▲' : d < 0 ? '▼' : '='} {Math.abs(d)}% vs. período anterior</small>;
+  };
+  return (
+    <section className={`${styles.card} anim-rise`} style={{ '--d': '600ms' }}>
+      <div className={styles.cardHead}>
+        <h2 className={styles.cardTitle}>Atención del equipo</h2>
+        <small>mensajes de clientes que contestó cada uno y cuánto tardó (desde el primer mensaje sin respuesta)</small>
+      </div>
+      {agentes.length === 0 ? <p className={styles.empty}>Ningún agente respondió en el período</p> : (
+        <div className={styles.tableWrap}>
+          <table className={styles.table}>
+            <thead>
+              <tr>
+                <th>Agente</th><th className={styles.num}>Recibidos</th><th className={styles.num}>Enviados</th><th className={styles.num}>Chats</th>
+                <th className={styles.num} title="La mitad de las respuestas tardó menos que esto">Tarda (mediana)</th>
+                <th className={styles.num}>En ≤5 min</th><th className={styles.num}>En ≤30 min</th>
+                <th className={styles.num} title="Mediana cuando el cliente escribió con el local abierto (horario de Config) · cantidad de respuestas">Local abierto</th>
+                <th className={styles.num} title="Mediana cuando el cliente escribió con el local cerrado · cantidad de respuestas">Local cerrado</th>
+              </tr>
+            </thead>
+            <tbody>
+              {agentes.map(a => (
+                <tr key={a.id}>
+                  <td>
+                    <span className={styles.teamName}>
+                      <span className={styles.av} style={{ background: avatarColor(a.id || a.name) }}>{initials(a.name)}</span>
+                      <span><b>{a.name}</b>{vs(a)}</span>
+                    </span>
+                  </td>
+                  <td className={styles.num}><b>{a.recibidos}</b></td>
+                  <td className={styles.num}>{a.enviados}</td>
+                  <td className={styles.num}>{a.chats}</td>
+                  <td className={styles.num}><b>{fmtMin(a.medianaMin)}</b></td>
+                  <td className={styles.num}>{pctTxt(a.en5)}</td>
+                  <td className={styles.num}>{pctTxt(a.en30)}</td>
+                  <td className={styles.num}>{fmtMin(a.medianaHorarioMin)}<small className={styles.teamN}> · {a.respuestasHorario}</small></td>
+                  <td className={styles.num}>{fmtMin(a.medianaFueraMin)}<small className={styles.teamN}> · {a.respuestasFuera}</small></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <div className={styles.teamWait}>
+        <b>Esperando respuesta ahora</b>
+        {esperando.every(c => !c.mensajes) ? <span className={styles.empty}> · nada pendiente de la última semana 🎉</span> : esperando.filter(c => c.mensajes).map(c => (
+          <span key={c.id} className={styles.teamChip}>
+            {c.name}{c.esArea ? ' (área)' : ''}: <b>{c.mensajes}</b> msj en {c.chats} {c.chats === 1 ? 'chat' : 'chats'} · el más viejo hace {fmtMin(c.masViejaMin)}
+          </span>
+        ))}
+        {esperando.some(c => c.viejos) && (
+          <small className={styles.teamN} title="Derivados hace más de 7 días con el último mensaje del cliente sin contestar: conviene cerrarlos">
+            + {esperando.reduce((a, c) => a + c.viejos, 0)} chats de hace más de 7 días sin cerrar ({esperando.filter(c => c.viejos).map(c => `${c.name.trim()} ${c.viejos}`).join(', ')})
+          </small>
+        )}
+      </div>
     </section>
   );
 }
