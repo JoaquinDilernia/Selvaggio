@@ -430,3 +430,26 @@
 .teamN { color: var(--mute); }
 .teamWait { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12px; }
 .teamChip { padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--brand) 8%, white); border: 1px solid var(--line); }
+
+/* Atención del equipo: a cargo de cada una (2/12) */
+.teamSub { margin: 18px 0 6px; font-size: 12.5px; color: var(--mute); }
+.teamMal { color: #c62828; }
+.cargoGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin-top: 10px; }
+.cargoGrid > small, .cargoOtros { grid-column: 1 / -1; margin: 0; }
+.cargoOtros { font-size: 13px; color: #c62828; }
+.cargo { border: 1px solid var(--line); border-left-width: 5px; border-radius: 10px; padding: 12px 14px; background: white; }
+.cargo_ok { border-left-color: #2e7d32; }
+.cargo_medio { border-left-color: #e0a100; }
+.cargo_mal { border-left-color: #c62828; background: #fff6f5; }
+.cargoHead { display: flex; align-items: center; gap: 8px; }
+.cargoSem { margin-left: auto; font-size: 12.5px; font-weight: 600; }
+.cargo_ok .cargoSem { color: #2e7d32; }
+.cargo_medio .cargoSem { color: #9a6a00; }
+.cargo_mal .cargoSem { color: #c62828; }
+.cargoTxt { margin: 10px 0 8px; font-size: 13.5px; line-height: 1.5; }
+.cargoBar { display: flex; height: 8px; border-radius: 99px; overflow: hidden; background: #eee; }
+.cargoBar i { display: block; height: 100%; }
+.cargoOk { background: #2e7d32; }
+.cargoMal { background: #c62828; }
+.cargoGris { background: #9e9e9e; }
+.cargoArea { margin: 8px 0 0; font-size: 12.5px; color: var(--mute); }

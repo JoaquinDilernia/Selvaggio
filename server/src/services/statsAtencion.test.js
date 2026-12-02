@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { atencionPorAgente, esperandoPorCola } from './statsAtencion.js';
+import { atencionPorAgente, esperandoPorCola, aCargoPorAsignado } from './statsAtencion.js';
 
 const agents = [{ id: 'b', name: 'Brisa', email: 'brisa@x' }, { id: 'c', name: 'Cielo', email: 'cielo@x' }];
 const areas = [{ id: 'marketing', name: 'Marketing y eventos' }];
@@ -63,4 +63,31 @@ test('esperando: mensajes del cliente al final de chats derivados, por cola', ()
     { id: 'marketing', name: 'Marketing y eventos', esArea: true, mensajes: 2, chats: 1, masViejaMin: 60, viejos: 0 },
     { id: 'brisa@x', name: 'Brisa', esArea: false, mensajes: 1, chats: 1, masViejaMin: 10, viejos: 1 },
   ]);
+});
+
+test('a cargo: chats que le tocaron, contestados y sin respuesta (por asignación actual)', () => {
+  const now = t('20:00');
+  const convs = [
+    // Cielo: uno contestado, uno sin respuesta (el bot no cuenta), uno cerrado sin contestar
+    { id: '1', status: 'escalated', assignedTo: 'cielo@x', escalatedAt: t('10:00'), messages: [u('10:00'), ag('10:30', 'cielo@x')] },
+    { id: '2', status: 'escalated', assignedTo: 'cielo@x', escalatedAt: t('11:00'), messages: [u('11:00'), bot('11:01'), u('12:00')] },
+    { id: '3', status: 'resolved', assignedTo: 'cielo@x', escalatedAt: t('13:00'), messages: [u('13:00')] },
+    // Área: lo contesta otra persona igual cuenta como contestado
+    { id: '4', status: 'escalated', assignedTo: 'marketing', escalatedAt: t('14:00'), messages: [u('14:00'), ag('14:05', 'brisa@x')] },
+    // Termina en "gracias": no pide respuesta
+    { id: '6', status: 'escalated', assignedTo: 'marketing', escalatedAt: t('16:00'), messages: [u('16:00'), ag('16:05', 'brisa@x'), { role: 'user', content: 'Muchas gracias!', timestamp: t('16:06') }] },
+    // Sin derivar: no cuenta
+    { id: '5', status: 'bot', messages: [u('15:00')] },
+  ];
+  const r = aCargoPorAsignado(convs, { startMs, endMs, agents, areas, now });
+  assert.deepEqual(r, [
+    { id: 'cielo@x', name: 'Cielo', esArea: false, chats: 3, contestados: 1, sinRespuesta: 1, cerradosSinResp: 1, mensajesSinResp: 2, masViejaMin: 540 },
+    { id: 'marketing', name: 'Marketing y eventos', esArea: true, chats: 2, contestados: 2, sinRespuesta: 0, cerradosSinResp: 0, mensajesSinResp: 0, masViejaMin: 0 },
+  ]);
+});
+
+test('el equipo de atención aparece aunque no haya respondido nada', () => {
+  const ag2 = [...agents.map((a) => ({ ...a, role: 'atencion_cliente' })), { id: 't', name: 'Tomás', email: 'tomas@x', role: 'admin' }];
+  const r = atencionPorAgente([], { ...opts, agents: ag2 });
+  assert.deepEqual(r.map((a) => [a.name, a.enviados]), [['Brisa', 0], ['Cielo', 0]]);
 });

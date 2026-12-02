@@ -96,7 +96,7 @@ export function atencionPorAgente(conversations, { startMs, endMs, agents = [], 
         respuestasFuera: x.respOut.length,
       };
     })
-    .filter((a) => a.enviados > 0)
+    .filter((a) => a.enviados > 0 || agents.find((x) => x.id === a.id)?.role === 'atencion_cliente')
     .sort((x, y) => y.recibidos - x.recibidos || y.enviados - x.enviados);
 }
 
@@ -126,4 +126,51 @@ export function esperandoPorCola(escalated, { agents = [], areas = [], now = new
     c.masViejaMin = Math.max(c.masViejaMin, espera);
   }
   return Object.values(colas).sort((a, b) => b.mensajes - a.mensajes || b.viejos - a.viejos);
+}
+
+/**
+ * A cargo de cada uno (pedido 2/12, "que salte si alguna no contesta"): chats
+ * derivados con mensajes del cliente en el período, según a quién están
+ * asignados hoy (agente o área). Por chat: contestado (no quedó nada del
+ * cliente sin respuesta de una persona), sin respuesta (sigue abierto con
+ * mensajes del cliente sin contestar) o cerrado sin contestar.
+ * Ojo: no hay historial de asignaciones; cuenta para quien lo tiene ahora.
+ */
+// "Gracias", "dale", "perfecto"… al final no piden respuesta.
+const CIERRE = /^(muchas\s+|mil\s+)?gracias|^genial|^perfecto|^dale|^ok\b|^okey|^listo|^buen[ií]simo|^b[aá]rbaro|^joya|^excelente|^igualmente|^saludos|^👍|^❤|^🙏|^😊|^🙌|^s[uú]per/i;
+const esCierre = (textos) => { const t = textos.join(' ').trim(); return t.length < 60 && CIERRE.test(t); };
+
+export function aCargoPorAsignado(conversations, { startMs, endMs, agents = [], areas = [], now = new Date() } = {}) {
+  const porEmail = new Map(agents.map((a) => [a.email, a]));
+  const nombre = (k) => porEmail.get(k)?.name?.trim() ?? areas.find((a) => a.id === k)?.name ?? (k === 'sin_asignar' ? 'Sin asignar' : k);
+  const out = {};
+  for (const conv of conversations) {
+    const escaladoMs = toDate(conv.escalatedAt)?.getTime();
+    if (escaladoMs == null) continue;
+    const msgs = mensajesOrdenados(conv);
+    let enPeriodo = false, pendN = 0, pendDesde = null, pendTxt = [];
+    for (const m of msgs) {
+      const t = m._t.getTime();
+      if (t < escaladoMs - DERIVA_TOL_MS) continue; // antes de derivar lo atendía el bot
+      if (m.role === 'user') {
+        if (t >= startMs && t <= endMs) enPeriodo = true;
+        if (!pendN) pendDesde = m._t;
+        pendN++;
+        pendTxt.push(String(m.content ?? ''));
+      } else if (m.role === 'admin' && !esDifusion(m) && porEmail.has(m.sentBy)) {
+        pendN = 0; pendDesde = null; pendTxt = [];
+      }
+    }
+    if (!enPeriodo) continue;
+    const k = conv.assignedTo ?? 'sin_asignar';
+    const x = (out[k] ??= { id: k, name: nombre(k), esArea: areas.some((a) => a.id === k), chats: 0, contestados: 0, sinRespuesta: 0, cerradosSinResp: 0, mensajesSinResp: 0, masViejaMin: 0 });
+    x.chats++;
+    if (!pendN || esCierre(pendTxt)) { x.contestados++; continue; }
+    const st = conv.status ?? 'bot';
+    if (st === 'resolved' || st === 'bot_archived') { x.cerradosSinResp++; continue; }
+    x.sinRespuesta++;
+    x.mensajesSinResp += pendN;
+    x.masViejaMin = Math.max(x.masViejaMin, Math.floor((now.getTime() - pendDesde.getTime()) / 60000));
+  }
+  return Object.values(out).sort((a, b) => b.sinRespuesta - a.sinRespuesta || b.chats - a.chats);
 }

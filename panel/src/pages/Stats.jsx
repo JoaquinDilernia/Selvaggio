@@ -678,8 +678,10 @@ function TeamCard({ atencion }) {
     <section className={`${styles.card} anim-rise`} style={{ '--d': '600ms' }}>
       <div className={styles.cardHead}>
         <h2 className={styles.cardTitle}>Atención del equipo</h2>
-        <small>mensajes de clientes que contestó cada uno y cuánto tardó (desde el primer mensaje sin respuesta)</small>
+        <small>chats que le tocaron a cada una y si los contestó; abajo, cuánto tarda</small>
       </div>
+      <ACargo atencion={atencion} />
+      <p className={styles.teamSub}>Respuestas y tiempos (mensajes de clientes que contestó cada uno, desde el primer mensaje sin respuesta)</p>
       {agentes.length === 0 ? <p className={styles.empty}>Ningún agente respondió en el período</p> : (
         <div className={styles.tableWrap}>
           <table className={styles.table}>
@@ -701,7 +703,7 @@ function TeamCard({ atencion }) {
                       <span><b>{a.name}</b>{vs(a)}</span>
                     </span>
                   </td>
-                  <td className={styles.num}><b>{a.recibidos}</b></td>
+                  <td className={styles.num}>{a.enviados ? <b>{a.recibidos}</b> : <b className={styles.teamMal}>No respondió</b>}</td>
                   <td className={styles.num}>{a.enviados}</td>
                   <td className={styles.num}>{a.chats}</td>
                   <td className={styles.num}><b>{fmtMin(a.medianaMin)}</b></td>
@@ -729,6 +731,62 @@ function TeamCard({ atencion }) {
         )}
       </div>
     </section>
+  );
+}
+
+/** Por persona del equipo: chats que le tocaron (asignados hoy) y cuántos quedaron sin respuesta. */
+function ACargo({ atencion }) {
+  const filas = atencion.aCargo ?? [];
+  const equipo = atencion.equipo ?? [];
+  if (!equipo.length && !filas.length) return null;
+  const de = (k) => filas.find(f => f.id === k);
+  const vacio = { chats: 0, contestados: 0, sinRespuesta: 0, cerradosSinResp: 0, mensajesSinResp: 0, masViejaMin: 0 };
+  const estado = (f) => (!f.sinRespuesta ? 'ok' : f.sinRespuesta / Math.max(1, f.chats) >= 0.2 || f.masViejaMin > 24 * 60 ? 'mal' : 'medio');
+  const otros = filas.filter(f => !equipo.some(e => e.email === f.id) && !equipo.some(e => e.areaIds.includes(f.id)) && f.sinRespuesta);
+  return (
+    <div className={styles.cargoGrid}>
+      {equipo.map(e => {
+        const f = de(e.email) ?? vacio;
+        const est = estado(f);
+        const pct = (n) => (f.chats ? (n / f.chats) * 100 : 0);
+        const areasDe = e.areaIds.map(id => de(id)).filter(Boolean);
+        return (
+          <div key={e.id} className={`${styles.cargo} ${styles['cargo_' + est]}`}>
+            <div className={styles.cargoHead}>
+              <span className={styles.av} style={{ background: avatarColor(e.id || e.name) }}>{initials(e.name)}</span>
+              <b>{e.name}</b>
+              <span className={styles.cargoSem}>{est === 'ok' ? '✓ Al día' : `⚠ ${f.sinRespuesta} sin contestar`}</span>
+            </div>
+            {f.chats ? (
+              <>
+                <p className={styles.cargoTxt}>
+                  Le tocaron <b>{f.chats}</b> {f.chats === 1 ? 'chat' : 'chats'} · contestó <b>{f.contestados}</b>
+                  {f.sinRespuesta > 0 && <> · <b className={styles.teamMal}>{f.sinRespuesta} sin respuesta</b> ({f.mensajesSinResp} msj, el más viejo hace {fmtMin(f.masViejaMin)})</>}
+                  {f.cerradosSinResp > 0 && <> · {f.cerradosSinResp} cerrados sin contestar</>}
+                </p>
+                <div className={styles.cargoBar} aria-hidden="true">
+                  <i className={styles.cargoOk} style={{ width: pct(f.contestados) + '%' }} />
+                  <i className={styles.cargoMal} style={{ width: pct(f.sinRespuesta) + '%' }} />
+                  <i className={styles.cargoGris} style={{ width: pct(f.cerradosSinResp) + '%' }} />
+                </div>
+              </>
+            ) : <p className={styles.cargoTxt}>No tiene chats asignados a su nombre en el período.</p>}
+            {areasDe.map(a => (
+              <p key={a.id} className={styles.cargoArea}>
+                Área {a.name} (compartida): {a.chats} chats · {a.sinRespuesta ? <b className={styles.teamMal}>{a.sinRespuesta} sin respuesta</b> : 'todo contestado'}
+                {a.sinRespuesta > 0 && <> · el más viejo hace {fmtMin(a.masViejaMin)}</>}
+              </p>
+            ))}
+          </div>
+        );
+      })}
+      {otros.length > 0 && (
+        <p className={styles.cargoOtros}>
+          También sin respuesta: {otros.map(f => `${f.name}${f.esArea ? ' (área)' : ''} ${f.sinRespuesta}`).join(' · ')}
+        </p>
+      )}
+      <small className={styles.teamN}>Cuenta los chats derivados donde el cliente escribió en el período, según a quién están asignados hoy. Contestado = una persona respondió todo lo del cliente.</small>
+    </div>
   );
 }
 
