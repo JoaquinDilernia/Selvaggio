@@ -122,7 +122,7 @@ export default function Concierge({ catalogo, onSumarTodo }) {
               })}
             </ul>
             <div className="ta-sum"><span className="ta-k">Total</span><span className="ta-sum__t">{pesos(propuesta.total)}</span></div>
-            <button type="button" className="ta-btn ta-btn--full" onClick={() => onSumarTodo(propuesta)}>Sumar todo a mi pedido</button>
+            <button type="button" className="ta-btn ta-btn--full" onClick={() => onSumarTodo(propuesta)}>Sumar todo a mi experiencia</button>
             <div className="ta-nav">
               <button type="button" className="ta-back" onClick={() => { setPaso(0); setR({}); }}>↺ Volver a armar</button>
               <a className="ta-back" href="#autoservicio">Ajustar a mano →</a>

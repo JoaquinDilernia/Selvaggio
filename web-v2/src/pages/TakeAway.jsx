@@ -97,7 +97,7 @@ export default function TakeAway() {
     const yaTiene = carrito.some((x) => opciones.some((v) => v.id === x.adicionalId));
     if (opciones.length && !yaTiene) {
       const v = opciones[0];
-      avisar({ msg: <><b>{a.nombre}</b> va con <i>{etiquetaCepa(cepa)}</i>. Te sugerimos <b>{v.nombre}</b> · {pesos(v.precio)}</>, accion: () => sumarAdicional(v, { silencioso: true }), label: 'Sumar' });
+      avisar({ msg: <><b>{a.nombre}</b> va con <i>{etiquetaCepa(cepa)}</i>. El sommelier sugiere <b>{v.nombre}</b> · {pesos(v.precio)}</>, accion: () => sumarAdicional(v, { silencioso: true }), label: 'Sumar' });
     }
   }
 
@@ -284,7 +284,7 @@ function DetalleProducto({ a, vinos, cantidad, cantidadDe, onSumar, onCerrar }) 
         )}
         <div className="ta-row ta-det__pie">
           <span className="ta-precio">{pesos(a.precio)}</span>
-          <button type="button" className="ta-btn" onClick={() => { onSumar(a); onCerrar(); }}>{cantidad ? `Sumar otro (llevás ${cantidad})` : 'Sumar al pedido'}</button>
+          <button type="button" className="ta-btn" onClick={() => { onSumar(a); onCerrar(); }}>{cantidad ? `Sumar otro (llevás ${cantidad})` : 'Sumar a mi experiencia'}</button>
         </div>
       </div>
     </Hoja>
