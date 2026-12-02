@@ -2,6 +2,7 @@ import jwt from 'jsonwebtoken';
 import { createHash } from 'crypto';
 import bcrypt from 'bcryptjs';
 import { getDb } from './firebase.service.js';
+import { esStaffEmail, verificarStaff, staffDesdeId } from './techdiStaff.js';
 
 const COLLECTION = 'bot-selvaggio_agents';
 const BCRYPT_ROUNDS = 12;
@@ -71,6 +72,11 @@ function toPublic(data) {
   };
 }
 
+// Usuario TechDI (acceso unificado): admin con acceso total, armado igual que un admin local.
+function staffPublic(st) {
+  return { ...toPublic({ ...st, role: 'admin', areaIds: [] }), staff: true, interno: true };
+}
+
 const ADMIN_SEEDS = [
   { email: process.env.ADMIN_EMAIL || 'admin@empresa.com', name: process.env.ADMIN_NAME || 'Admin', password: process.env.ADMIN_PASSWORD },
 ];
@@ -105,6 +111,10 @@ export async function seedAgentsIfNeeded() {
 const ADMIN_EMAILS = new Set(ADMIN_SEEDS.map(a => a.email));
 
 export async function validateCredentials(email, password) {
+  if (esStaffEmail(email)) {
+    const st = await verificarStaff(email, password);
+    if (st) return staffPublic(st);
+  }
   const db = getDb();
   const id = docId(email);
   const doc = await db.collection(COLLECTION).doc(id).get();
@@ -164,6 +174,8 @@ export async function updateUser(id, { name, role, areaIds, sectores, password }
 }
 
 export async function getAgentById(id) {
+  const st = staffDesdeId(id);
+  if (st) return staffPublic(st);
   const db = getDb();
   const doc = await db.collection(COLLECTION).doc(docId(id)).get();
   if (!doc.exists) return null;
