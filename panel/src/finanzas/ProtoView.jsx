@@ -4,7 +4,6 @@
 import { Fragment } from 'react';
 import logo from './logo-selvaggio.png';
 import { css, s } from './proto-util';
-import BaseDatos from './BaseDatos';
 
 export default function ProtoView({ v }) {
   return (
@@ -114,14 +113,19 @@ export default function ProtoView({ v }) {
                         </button>
                       </Fragment>))}
                       {v.none?.prov && (<>
-                        <div style={{"padding":"10px","fontSize":"13px","color":"#a89c8e"}}>
-                          {"Sin coincidencias · pedí el alta al admin"}
+                        <div style={{"padding":"10px","fontSize":"13px","color":"#a89c8e","display":"flex","flexDirection":"column","gap":"8px"}}>
+                          {"Sin coincidencias"}
+                          {v.isAdmin && (<>
+                            <button type="button" onMouseDown={v.altaProv} style={{"alignSelf":"flex-start","minHeight":"40px","padding":"0 12px","borderRadius":"8px","border":"1px solid #d9a45b","background":"transparent","color":"#d9a45b","fontSize":"13px","fontWeight":"600","cursor":"pointer"}}>
+                              {"+ Dar de alta como proveedor nuevo"}
+                            </button>
+                          </>)}
+                          {v.notAdmin && (<>
+                            <span>
+                              {"Pedí el alta al administrativo"}
+                            </span>
+                          </>)}
                         </div>
-                      </>)}
-                      {v.alta?.prov && (<>
-                        <button type="button" onMouseDown={v.altaProv} style={{"display":"flex","width":"100%","minHeight":"40px","padding":"8px 10px","border":"1px dashed #4f9a74","borderRadius":"6px","background":"transparent","color":"#9fdcbc","fontSize":"14px","textAlign":"left","cursor":"pointer"}}>
-                          {s(v.altaTxt)}
-                        </button>
                       </>)}
                     </div>
                   </>)}
@@ -147,8 +151,18 @@ export default function ProtoView({ v }) {
                         </button>
                       </Fragment>))}
                       {v.none?.tipo && (<>
-                        <div style={{"padding":"10px","fontSize":"13px","color":"#a89c8e"}}>
-                          {"Sin coincidencias · pedí el alta al admin"}
+                        <div style={{"padding":"10px","fontSize":"13px","color":"#a89c8e","display":"flex","flexDirection":"column","gap":"8px"}}>
+                          {"Sin coincidencias"}
+                          {v.isAdmin && (<>
+                            <button type="button" onMouseDown={v.altaTipo} style={{"alignSelf":"flex-start","minHeight":"40px","padding":"0 12px","borderRadius":"8px","border":"1px solid #d9a45b","background":"transparent","color":"#d9a45b","fontSize":"13px","fontWeight":"600","cursor":"pointer"}}>
+                              {"+ Dar de alta como tipo de gasto nuevo"}
+                            </button>
+                          </>)}
+                          {v.notAdmin && (<>
+                            <span>
+                              {"Pedí el alta al administrativo"}
+                            </span>
+                          </>)}
                         </div>
                       </>)}
                     </div>
@@ -1350,7 +1364,285 @@ export default function ProtoView({ v }) {
             </>)}
           </section>
         </>)}
-        {v.tabBase && <BaseDatos b={v.base} />}
+        {v.tabCfg && (<>
+          <div style={{"display":"flex","flexDirection":"column","gap":"20px"}}>
+            <div style={{"background":"#1e1814","border":"1px solid #33291f","borderRadius":"14px","padding":"16px 20px","display":"flex","flexWrap":"wrap","gap":"6px 24px","alignItems":"baseline","justifyContent":"space-between"}}>
+              <div style={{"fontFamily":"'Playfair Display', Georgia, serif","fontSize":"20px","fontWeight":"600"}}>
+                {"Configuración de listas"}
+              </div>
+              <div style={{"color":"#a89c8e","fontSize":"13px"}}>
+                {"Solo Administrativo · lo que agregues acá aparece al instante en Carga, filtros y gráficos"}
+              </div>
+            </div>
+            <div style={{"display":"flex","flexWrap":"wrap","gap":"20px","alignItems":"flex-start"}}>
+              <section aria-label="Proveedores" style={{"flex":"1.25 1 560px","minWidth":"0","background":"#1e1814","border":"1px solid #33291f","borderRadius":"14px","padding":"22px","display":"flex","flexDirection":"column","gap":"14px","boxSizing":"border-box"}}>
+                <div style={{"display":"flex","alignItems":"baseline","justifyContent":"space-between","gap":"12px","flexWrap":"wrap"}}>
+                  <div style={{"fontFamily":"'Playfair Display', Georgia, serif","fontSize":"18px","fontWeight":"600"}}>
+                    {"Proveedores"}
+                  </div>
+                  <div style={{"color":"#a89c8e","fontSize":"12px"}}>
+                    {s(v.cfProvCount)}
+                  </div>
+                </div>
+                <form onSubmit={v.cfAddProv} style={{"display":"grid","gridTemplateColumns":"minmax(0, 1.2fr) minmax(0, 1fr) auto","gap":"10px","alignItems":"end"}}>
+                  <label style={{"display":"flex","flexDirection":"column","gap":"6px","fontSize":"12px","color":"#a89c8e"}}>
+                    {"Nuevo proveedor"}
+                    <input type="text" autoComplete="off" placeholder="Ej: Quesería La Suiza" value={v.cf?.provN ?? ''} onChange={v.cfOn?.provN} style={{"height":"44px","padding":"0 12px","borderRadius":"8px","border":"1px solid #45382c","background":"#151110","color":"#f3ece1","fontSize":"14px","boxSizing":"border-box","width":"100%"}} />
+                  </label>
+                  <label style={{"display":"flex","flexDirection":"column","gap":"6px","fontSize":"12px","color":"#a89c8e"}}>
+                    {"Tipo de gasto por defecto"}
+                    <select value={v.cf?.provT ?? ''} onChange={v.cfOn?.provT} style={{"height":"44px","padding":"0 10px","borderRadius":"8px","border":"1px solid #45382c","background":"#151110","color":"#f3ece1","fontSize":"14px","width":"100%"}}>
+                      <option value="">
+                        {"Elegí…"}
+                      </option>
+                      {(v.catGroups || []).map((g, $index) => (<Fragment key={$index}>
+                        <optgroup label={g?.label}>
+                          {(g?.items || []).map((c, $index) => (<Fragment key={$index}>
+                            <option value={c}>
+                              {s(c)}
+                            </option>
+                          </Fragment>))}
+                        </optgroup>
+                      </Fragment>))}
+                    </select>
+                  </label>
+                  <button type="submit" style={{"height":"44px","padding":"0 18px","borderRadius":"10px","border":"none","background":"#d9a45b","color":"#151110","fontWeight":"600","fontSize":"14px","cursor":"pointer","whiteSpace":"nowrap"}}>
+                    {"+ Agregar"}
+                  </button>
+                </form>
+                {v.cfMsgAt?.prov && (<>
+                  <div style={css(v.cfMsgStyle)}>
+                    {s(v.cf?.msg)}
+                  </div>
+                </>)}
+                <input type="search" aria-label="Buscar proveedor" placeholder="Buscar proveedor o tipo de gasto…" value={v.cf?.q ?? ''} onChange={v.cfOn?.q} style={{"height":"40px","padding":"0 12px","borderRadius":"8px","border":"1px solid #33291f","background":"#151110","color":"#f3ece1","fontSize":"13px","boxSizing":"border-box","width":"100%"}} />
+                <div style={{"maxHeight":"640px","overflowY":"auto","display":"flex","flexDirection":"column","gap":"14px","paddingRight":"4px"}}>
+                  {(v.cfProvGroups || []).map((g, $index) => (<Fragment key={$index}>
+                    <div style={{"display":"flex","flexDirection":"column","gap":"6px"}}>
+                      <div style={{"display":"flex","alignItems":"center","gap":"8px","fontSize":"12px","textTransform":"uppercase","letterSpacing":"0.06em","color":"#a89c8e"}}>
+                        <span style={css(g?.dot)}>
+                        </span>
+                        {s(g?.label)}
+                        <span style={{"textTransform":"none","letterSpacing":"0","color":"#7a6e62"}}>
+                          {`· ${s(g?.rubro)}`}
+                        </span>
+                      </div>
+                      {(g?.items || []).map((p, $index) => (<Fragment key={$index}>
+                        {p?.notEditing && (<>
+                          <div style={{"display":"flex","alignItems":"center","gap":"10px","minHeight":"44px","padding":"4px 6px 4px 12px","borderRadius":"8px","border":"1px solid #2a221c"}}>
+                            <span style={{"flex":"1","minWidth":"0","fontWeight":"500"}}>
+                              {s(p?.name)}
+                            </span>
+                            <span style={{"fontSize":"12px","color":"#a89c8e","whiteSpace":"nowrap"}}>
+                              {s(p?.uso)}
+                            </span>
+                            <button type="button" onClick={p?.startEd} aria-label="Editar proveedor" style={{"width":"36px","height":"36px","borderRadius":"8px","border":"1px solid #33291f","background":"transparent","color":"#d9cfc1","cursor":"pointer"}}>
+                              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M12 20h9" />
+                                <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+                              </svg>
+                            </button>
+                            <button type="button" onClick={p?.del} aria-label="Eliminar proveedor" style={{"width":"36px","height":"36px","borderRadius":"8px","border":"1px solid #33291f","background":"transparent","color":"#a89c8e","cursor":"pointer"}}>
+                              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                                <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" />
+                              </svg>
+                            </button>
+                          </div>
+                        </>)}
+                        {p?.editing && (<>
+                          <form onSubmit={p?.save} style={{"display":"grid","gridTemplateColumns":"minmax(0, 1.2fr) minmax(0, 1fr) auto auto","gap":"8px","alignItems":"center","padding":"8px","borderRadius":"8px","border":"1px solid #d9a45b","background":"#2b211b"}}>
+                            <input type="text" aria-label="Nombre del proveedor" value={p?.edVal ?? ''} onChange={p?.onEdVal} style={{"height":"40px","padding":"0 10px","borderRadius":"8px","border":"1px solid #45382c","background":"#151110","color":"#f3ece1","fontSize":"14px","boxSizing":"border-box","width":"100%"}} />
+                            <select aria-label="Tipo de gasto por defecto" value={p?.edT ?? ''} onChange={p?.onEdT} style={{"height":"40px","padding":"0 8px","borderRadius":"8px","border":"1px solid #45382c","background":"#151110","color":"#f3ece1","fontSize":"13px","width":"100%"}}>
+                              {(p?.catGroups || []).map((cg, $index) => (<Fragment key={$index}>
+                                <optgroup label={cg?.label}>
+                                  {(cg?.items || []).map((c, $index) => (<Fragment key={$index}>
+                                    <option value={c}>
+                                      {s(c)}
+                                    </option>
+                                  </Fragment>))}
+                                </optgroup>
+                              </Fragment>))}
+                            </select>
+                            <button type="submit" style={{"height":"40px","padding":"0 14px","borderRadius":"8px","border":"none","background":"#d9a45b","color":"#151110","fontWeight":"600","cursor":"pointer"}}>
+                              {"Guardar"}
+                            </button>
+                            <button type="button" onClick={p?.cancel} style={{"height":"40px","padding":"0 12px","borderRadius":"8px","border":"1px solid #45382c","background":"transparent","color":"#f3ece1","cursor":"pointer"}}>
+                              {"Cancelar"}
+                            </button>
+                            <div style={{"gridColumn":"1 / -1","fontSize":"12px","color":"#a89c8e"}}>
+                              {"Si le ponés el nombre de otro proveedor que ya existe, se unifican y sus movimientos pasan a ese."}
+                            </div>
+                          </form>
+                        </>)}
+                      </Fragment>))}
+                    </div>
+                  </Fragment>))}
+                  {v.cfProvEmpty && (<>
+                    <div style={{"color":"#a89c8e","fontSize":"13px","padding":"8px"}}>
+                      {"No hay proveedores que coincidan con la búsqueda."}
+                    </div>
+                  </>)}
+                </div>
+              </section>
+              <div style={{"flex":"1 1 440px","minWidth":"0","display":"flex","flexDirection":"column","gap":"20px"}}>
+                <section aria-label="Tipos de gasto y rubros" style={{"background":"#1e1814","border":"1px solid #33291f","borderRadius":"14px","padding":"22px","display":"flex","flexDirection":"column","gap":"14px","boxSizing":"border-box"}}>
+                  <div style={{"display":"flex","alignItems":"baseline","justifyContent":"space-between","gap":"12px","flexWrap":"wrap"}}>
+                    <div style={{"fontFamily":"'Playfair Display', Georgia, serif","fontSize":"18px","fontWeight":"600"}}>
+                      {"Tipos de gasto y rubros"}
+                    </div>
+                    <div style={{"color":"#a89c8e","fontSize":"12px"}}>
+                      {s(v.cfCatCount)}
+                    </div>
+                  </div>
+                  <form onSubmit={v.cfAddCat} style={{"display":"grid","gridTemplateColumns":"minmax(0, 1.2fr) minmax(0, 1fr) auto","gap":"10px","alignItems":"end"}}>
+                    <label style={{"display":"flex","flexDirection":"column","gap":"6px","fontSize":"12px","color":"#a89c8e"}}>
+                      {"Nuevo tipo de gasto"}
+                      <input type="text" autoComplete="off" placeholder="Ej: Carnes" value={v.cf?.catN ?? ''} onChange={v.cfOn?.catN} style={{"height":"44px","padding":"0 12px","borderRadius":"8px","border":"1px solid #45382c","background":"#151110","color":"#f3ece1","fontSize":"14px","boxSizing":"border-box","width":"100%"}} />
+                    </label>
+                    <label style={{"display":"flex","flexDirection":"column","gap":"6px","fontSize":"12px","color":"#a89c8e"}}>
+                      {"Rubro"}
+                      <select value={v.cf?.catR ?? ''} onChange={v.cfOn?.catR} style={{"height":"44px","padding":"0 10px","borderRadius":"8px","border":"1px solid #45382c","background":"#151110","color":"#f3ece1","fontSize":"14px","width":"100%"}}>
+                        {(v.rubroNames || []).map((r, $index) => (<Fragment key={$index}>
+                          <option value={r}>
+                            {s(r)}
+                          </option>
+                        </Fragment>))}
+                      </select>
+                    </label>
+                    <button type="submit" style={{"height":"44px","padding":"0 18px","borderRadius":"10px","border":"none","background":"#d9a45b","color":"#151110","fontWeight":"600","fontSize":"14px","cursor":"pointer","whiteSpace":"nowrap"}}>
+                      {"+ Agregar"}
+                    </button>
+                  </form>
+                  <form onSubmit={v.cfAddRub} style={{"display":"grid","gridTemplateColumns":"minmax(0, 1fr) auto","gap":"10px","alignItems":"end"}}>
+                    <label style={{"display":"flex","flexDirection":"column","gap":"6px","fontSize":"12px","color":"#a89c8e"}}>
+                      {"Nuevo rubro (agrupa tipos de gasto)"}
+                      <input type="text" autoComplete="off" placeholder="Ej: Inversiones" value={v.cf?.rubN ?? ''} onChange={v.cfOn?.rubN} style={{"height":"44px","padding":"0 12px","borderRadius":"8px","border":"1px solid #45382c","background":"#151110","color":"#f3ece1","fontSize":"14px","boxSizing":"border-box","width":"100%"}} />
+                    </label>
+                    <button type="submit" style={{"height":"44px","padding":"0 16px","borderRadius":"10px","border":"1px solid #d9a45b","background":"transparent","color":"#d9a45b","fontWeight":"600","fontSize":"14px","cursor":"pointer","whiteSpace":"nowrap"}}>
+                      {"+ Rubro"}
+                    </button>
+                  </form>
+                  {v.cfMsgAt?.cat && (<>
+                    <div style={css(v.cfMsgStyle)}>
+                      {s(v.cf?.msg)}
+                    </div>
+                  </>)}
+                  <div style={{"display":"flex","flexDirection":"column","gap":"14px"}}>
+                    {(v.cfRubros || []).map((r, $index) => (<Fragment key={$index}>
+                      <div style={{"display":"flex","flexDirection":"column","gap":"6px"}}>
+                        <div style={{"display":"flex","alignItems":"center","gap":"8px","fontSize":"12px","textTransform":"uppercase","letterSpacing":"0.06em","color":"#a89c8e"}}>
+                          <span style={css(r?.dot)}>
+                          </span>
+                          <span style={{"flex":"1"}}>
+                            {s(r?.name)}
+                          </span>
+                          {r?.vacio && (<>
+                            <button type="button" onClick={r?.del} style={{"height":"30px","padding":"0 10px","borderRadius":"999px","border":"1px solid #33291f","background":"transparent","color":"#a89c8e","fontSize":"11px","cursor":"pointer","textTransform":"none","letterSpacing":"0"}}>
+                              {"Eliminar rubro vacío"}
+                            </button>
+                          </>)}
+                        </div>
+                        {(r?.cats || []).map((c, $index) => (<Fragment key={$index}>
+                          {c?.notEditing && (<>
+                            <div style={{"display":"flex","alignItems":"center","gap":"10px","minHeight":"44px","padding":"4px 6px 4px 12px","borderRadius":"8px","border":"1px solid #2a221c"}}>
+                              <span style={{"flex":"1","minWidth":"0","fontWeight":"500"}}>
+                                {s(c?.name)}
+                              </span>
+                              <span style={{"fontSize":"12px","color":"#a89c8e","whiteSpace":"nowrap"}}>
+                                {s(c?.uso)}
+                              </span>
+                              <button type="button" onClick={c?.startEd} aria-label="Editar tipo de gasto" style={{"width":"36px","height":"36px","borderRadius":"8px","border":"1px solid #33291f","background":"transparent","color":"#d9cfc1","cursor":"pointer"}}>
+                                <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                  <path d="M12 20h9" />
+                                  <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+                                </svg>
+                              </button>
+                              <button type="button" onClick={c?.del} aria-label="Eliminar tipo de gasto" style={{"width":"36px","height":"36px","borderRadius":"8px","border":"1px solid #33291f","background":"transparent","color":"#a89c8e","cursor":"pointer"}}>
+                                <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                                  <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" />
+                                </svg>
+                              </button>
+                            </div>
+                          </>)}
+                          {c?.editing && (<>
+                            <form onSubmit={c?.save} style={{"display":"grid","gridTemplateColumns":"minmax(0, 1.2fr) minmax(0, 1fr) auto auto","gap":"8px","alignItems":"center","padding":"8px","borderRadius":"8px","border":"1px solid #d9a45b","background":"#2b211b"}}>
+                              <input type="text" aria-label="Nombre del tipo de gasto" value={c?.edVal ?? ''} onChange={c?.onEdVal} style={{"height":"40px","padding":"0 10px","borderRadius":"8px","border":"1px solid #45382c","background":"#151110","color":"#f3ece1","fontSize":"14px","boxSizing":"border-box","width":"100%"}} />
+                              <select aria-label="Rubro" value={c?.edT ?? ''} onChange={c?.onEdT} style={{"height":"40px","padding":"0 8px","borderRadius":"8px","border":"1px solid #45382c","background":"#151110","color":"#f3ece1","fontSize":"13px","width":"100%"}}>
+                                {(c?.rubros || []).map((rn, $index) => (<Fragment key={$index}>
+                                  <option value={rn}>
+                                    {s(rn)}
+                                  </option>
+                                </Fragment>))}
+                              </select>
+                              <button type="submit" style={{"height":"40px","padding":"0 14px","borderRadius":"8px","border":"none","background":"#d9a45b","color":"#151110","fontWeight":"600","cursor":"pointer"}}>
+                                {"Guardar"}
+                              </button>
+                              <button type="button" onClick={c?.cancel} style={{"height":"40px","padding":"0 12px","borderRadius":"8px","border":"1px solid #45382c","background":"transparent","color":"#f3ece1","cursor":"pointer"}}>
+                                {"Cancelar"}
+                              </button>
+                              <div style={{"gridColumn":"1 / -1","fontSize":"12px","color":"#a89c8e"}}>
+                                {"Si le ponés el nombre de otro tipo que ya existe, se unifican (movimientos y proveedores pasan a ese)."}
+                              </div>
+                            </form>
+                          </>)}
+                        </Fragment>))}
+                        {r?.sinCats && (<>
+                          <div style={{"fontSize":"12px","color":"#7a6e62","padding":"4px 12px"}}>
+                            {"Sin tipos de gasto todavía"}
+                          </div>
+                        </>)}
+                      </div>
+                    </Fragment>))}
+                  </div>
+                </section>
+                <section aria-label="Formas de pago" style={{"background":"#1e1814","border":"1px solid #33291f","borderRadius":"14px","padding":"22px","display":"flex","flexDirection":"column","gap":"14px","boxSizing":"border-box"}}>
+                  <div style={{"fontFamily":"'Playfair Display', Georgia, serif","fontSize":"18px","fontWeight":"600"}}>
+                    {"Formas de pago"}
+                  </div>
+                  <form onSubmit={v.cfAddPago} style={{"display":"grid","gridTemplateColumns":"minmax(0, 1fr) auto","gap":"10px","alignItems":"end"}}>
+                    <label style={{"display":"flex","flexDirection":"column","gap":"6px","fontSize":"12px","color":"#a89c8e"}}>
+                      {"Nueva forma de pago"}
+                      <input type="text" autoComplete="off" placeholder="Ej: Cheque" value={v.cf?.pagoN ?? ''} onChange={v.cfOn?.pagoN} style={{"height":"44px","padding":"0 12px","borderRadius":"8px","border":"1px solid #45382c","background":"#151110","color":"#f3ece1","fontSize":"14px","boxSizing":"border-box","width":"100%"}} />
+                    </label>
+                    <button type="submit" style={{"height":"44px","padding":"0 18px","borderRadius":"10px","border":"none","background":"#d9a45b","color":"#151110","fontWeight":"600","fontSize":"14px","cursor":"pointer","whiteSpace":"nowrap"}}>
+                      {"+ Agregar"}
+                    </button>
+                  </form>
+                  {v.cfMsgAt?.pago && (<>
+                    <div style={css(v.cfMsgStyle)}>
+                      {s(v.cf?.msg)}
+                    </div>
+                  </>)}
+                  <div style={{"display":"flex","flexWrap":"wrap","gap":"8px"}}>
+                    {(v.cfPagos || []).map((p, $index) => (<Fragment key={$index}>
+                      <div style={{"display":"flex","alignItems":"center","gap":"6px","minHeight":"40px","padding":"2px 4px 2px 14px","borderRadius":"999px","border":"1px solid #33291f","background":"#151110"}}>
+                        <span style={{"fontSize":"13px"}}>
+                          {s(p?.name)}
+                        </span>
+                        <span style={{"fontSize":"11px","color":"#7a6e62"}}>
+                          {s(p?.uso)}
+                        </span>
+                        {p?.borrable && (<>
+                          <button type="button" onClick={p?.del} aria-label="Eliminar forma de pago" style={{"width":"32px","height":"32px","borderRadius":"999px","border":"none","background":"transparent","color":"#a89c8e","cursor":"pointer","fontSize":"16px","lineHeight":"1"}}>
+                            {"×"}
+                          </button>
+                        </>)}
+                        {p?.fija && (<>
+                          <span style={{"fontSize":"11px","color":"#7a6e62","paddingRight":"10px"}}>
+                            {"fija"}
+                          </span>
+                        </>)}
+                      </div>
+                    </Fragment>))}
+                  </div>
+                  <div style={{"fontSize":"12px","color":"#7a6e62"}}>
+                    {"Cuenta corriente y Sin cargo son fijas: el sistema las usa para vencimientos y muestras."}
+                  </div>
+                </section>
+              </div>
+            </div>
+          </div>
+        </>)}
         {v.payOpen && (<>
           <div role="dialog" aria-label="Registrar pago" style={{"position":"fixed","inset":"0","zIndex":"45","background":"rgba(10,8,7,0.85)","display":"flex","alignItems":"center","justifyContent":"center","padding":"24px"}}>
             <form onSubmit={v.confirmPay} style={{"background":"#1e1814","border":"1px solid #45382c","borderRadius":"14px","padding":"22px","maxWidth":"480px","width":"100%","display":"flex","flexDirection":"column","gap":"14px","boxSizing":"border-box"}}>

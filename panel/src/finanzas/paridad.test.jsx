@@ -108,7 +108,7 @@ describe.skipIf(!hay)('Finanzas = prototipo', () => {
   it('dibuja todas las solapas sin romper (con cierres)', () => {
     const cierres = [{ id: '2026-11-20', fecha: '2026-11-20', efectivo: 100000, tarjeta: 250000, qr: 0, transferencia: 50000, total: 400000, cubiertos: 40, obs: '', comprobante: null, por: 'Agus', porId: 'a1', creadoEn: '2026-11-21T02:00:00Z', editPor: '', editEn: null }];
     const n = nuestra(cierres);
-    for (const tab of ['carga', 'resumen', 'comp', 'prov', 'mov', 'base']) {
+    for (const tab of ['carga', 'resumen', 'comp', 'prov', 'mov', 'cfg']) {
       n.state.tab = tab;
       const html = renderToString(<ProtoView v={n.renderVals()} />);
       expect(html.length).toBeGreaterThan(1000);
@@ -119,6 +119,38 @@ describe.skipIf(!hay)('Finanzas = prototipo', () => {
     const v = n.renderVals();
     expect(v.ventasKpis[0].value).toBe('$ 400.000');
     expect(v.alertas.some((a) => a.tag === 'Cierres de caja')).toBe(true);
+  });
+
+  it('Configuración: listas, usos y pestañas iguales', () => {
+    const P = prototipo().renderVals(), N = nuestra().renderVals();
+    expect(N.tabs.map((t) => t.label)).toEqual(P.tabs.map((t) => t.label));
+    expect([N.cfProvCount, N.cfCatCount]).toEqual([P.cfProvCount, P.cfCatCount]);
+    expect(N.cfPagos.map((p) => [p.name, p.uso, p.fija])).toEqual(P.cfPagos.map((p) => [p.name, p.uso, p.fija]));
+    expect(N.cfRubros.map((r) => [r.name, r.dot, r.cats.map((c) => [c.name, c.uso])])).toEqual(P.cfRubros.map((r) => [r.name, r.dot, r.cats.map((c) => [c.name, c.uso])]));
+    expect(N.cfProvGroups.map((g) => [g.label, g.rubro, g.dot, g.items.map((p) => [p.name, p.uso])])).toEqual(P.cfProvGroups.map((g) => [g.label, g.rubro, g.dot, g.items.map((p) => [p.name, p.uso])]));
+    expect(N.pdFormas).toEqual(P.pdFormas);
+  });
+
+  it('Configuración: mismos mensajes al agregar, avisar parecido y unificar', async () => {
+    const p = prototipo(), n = nuestra();
+    // servidor simulado: devuelve el catálogo como lo haría la API
+    const cat = () => n.state.catalogo;
+    n.api = {
+      nuevoProveedor: async (nombre, tipo) => ({ proveedores: [...cat().proveedores, { nombre, tipo }] }),
+      editarProveedor: async (nombre, c) => ({ proveedores: cat().proveedores.filter((x) => !(x.nombre === nombre && cat().proveedores.some((y) => y.nombre === c.nuevoNombre))).map((x) => (x.nombre === nombre ? { nombre: c.nuevoNombre, tipo: c.tipo } : x)) }),
+      nuevoPago: async (nombre) => ({ pagos: [...n.listas().PAGOS, nombre] }),
+    };
+    const paso = async (fn) => { fn(p); await fn(n); return [p.state.cf.msg, p.state.cf.err]; };
+    const msg = () => [n.state.cf.msg, n.state.cf.err];
+    expect(await paso((x) => { x.state.cf = { ...x.state.cf, provN: 'Wapy', provT: 'Quesos' }; return x.addProv(); })).toEqual(msg());
+    expect(msg()[0]).toMatch(/Se parece a «Wapi»/);
+    expect(await paso((x) => x.addProv())).toEqual(msg());
+    expect(msg()[0]).toMatch(/agregado en Quesos/);
+    expect(await paso((x) => { x.state.cf = { ...x.state.cf, edit: 'prov:Wapy', edVal: 'wapi', edT: 'Quesos' }; return x.saveProv('Wapy'); })).toEqual(msg());
+    expect(msg()[0]).toMatch(/se unificó con «Wapi»/);
+    expect(await paso((x) => x.delProv('Wapi'))).toEqual(msg());
+    expect(await paso((x) => { x.state.cf = { ...x.state.cf, pagoN: 'Cheque' }; return x.addPago(); })).toEqual(msg());
+    expect(n.renderVals().cfPagos.map((q) => q.name)).toEqual(p.renderVals().cfPagos.map((q) => q.name));
   });
 
   it('un empleado ve solo Carga y Movimientos', () => {

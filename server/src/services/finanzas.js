@@ -45,7 +45,16 @@ export const PROVEEDORES_DEFAULT = PROVS_DEFAULT.flatMap(([tipo, nombres]) => no
 export const catalogoDefault = () => ({
   rubros: RUBROS_DEFAULT.map(r => ({ ...r, tipos: [...r.tipos] })),
   proveedores: PROVEEDORES_DEFAULT.map(p => ({ ...p })),
+  pagos: [...PAGOS],
 });
+
+/** Formas de pago del catálogo (editables en Configuración); CC y Sin cargo siempre están, al final. */
+export function pagosDe(catalogo) {
+  const base = (catalogo?.pagos?.length ? catalogo.pagos : PAGOS).filter(p => p !== CC && p !== FREE);
+  return [...base, CC, FREE];
+}
+/** Con qué se puede saldar una compra en cuenta corriente. */
+export const formasDePagoCC = (catalogo) => pagosDe(catalogo).filter(p => p !== CC && p !== FREE);
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const texto = (v, max = 200) => String(v ?? '').trim().slice(0, max);
@@ -81,7 +90,7 @@ export function normalizarGasto(input, catalogo) {
   const fecha = texto(input.fecha, 10);
   if (!ISO.test(fecha)) return { error: 'Ingresá la fecha del gasto.' };
   const pago = texto(input.pago, 40);
-  if (pago && !PAGOS.includes(pago)) return { error: 'Forma de pago desconocida.' };
+  if (pago && !pagosDe(catalogo).includes(pago)) return { error: 'Forma de pago desconocida.' };
   const proveedor = texto(input.proveedor, 80);
   if (proveedor && !(catalogo.proveedores ?? []).some(p => p.nombre === proveedor)) {
     return { error: `"${proveedor}" no está en la lista de proveedores.` };
@@ -100,13 +109,13 @@ export function normalizarGasto(input, catalogo) {
 }
 
 /** Pago de compras en cuenta corriente. */
-export function normalizarPago(input) {
+export function normalizarPago(input, catalogo) {
   const ids = Array.isArray(input.ids) ? [...new Set(input.ids.map(String))].slice(0, 200) : [];
   if (!ids.length) return { error: 'Elegí al menos una compra.' };
   const fecha = texto(input.fecha, 10);
   if (!ISO.test(fecha)) return { error: 'Fecha de pago inválida.' };
   const forma = texto(input.forma, 40);
-  if (!FORMAS_DE_PAGO_CC.includes(forma)) return { error: 'Forma de pago inválida.' };
+  if (!(catalogo ? formasDePagoCC(catalogo) : FORMAS_DE_PAGO_CC).includes(forma)) return { error: 'Forma de pago inválida.' };
   return { pago: { ids, fecha, forma } };
 }
 

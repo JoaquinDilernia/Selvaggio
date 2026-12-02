@@ -4,7 +4,7 @@ import admin from 'firebase-admin';
 import { getDb } from '../services/firebase.service.js';
 import { subirArchivo, borrarArchivo } from '../services/storage.service.js';
 import {
-  catalogoDefault, normalizarGasto, normalizarPago, normalizarProveedor, gastoPublico, tiposDe, CC,
+  catalogoDefault, normalizarGasto, normalizarPago, normalizarProveedor, gastoPublico, tiposDe, pagosDe, CC, FREE,
   normalizarCierre, cierrePublico,
 } from '../services/finanzas.js';
 
@@ -31,7 +31,7 @@ async function leerCatalogo() {
   const snap = await catalogoRef().get();
   if (!snap.exists) return catalogoDefault();
   const d = snap.data();
-  return { rubros: d.rubros ?? catalogoDefault().rubros, proveedores: d.proveedores ?? [] };
+  return { rubros: d.rubros ?? catalogoDefault().rubros, proveedores: d.proveedores ?? [], pagos: pagosDe(d) };
 }
 
 async function guardarComprobante(file, carpeta = 'finanzas/comprobantes') {
@@ -83,7 +83,7 @@ const soloReportes = (req, res) => {
   return false;
 };
 async function guardarCatalogo(cat) {
-  await catalogoRef().set({ rubros: cat.rubros, proveedores: cat.proveedores, updatedAt: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
+  await catalogoRef().set({ rubros: cat.rubros, proveedores: cat.proveedores, pagos: pagosDe(cat), updatedAt: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
 }
 async function renombrarEnGastos(campo, de, a) {
   const snap = await getDb().collection(GASTOS).where(campo, '==', de).get();
@@ -179,7 +179,15 @@ router.patch('/tipos', async (req, res) => {
     const rubro = req.body?.rubro != null ? limpio(req.body.rubro) : origen.nombre;
     if (nuevo.length < 2) return res.status(400).json({ error: 'El nombre es muy corto.' });
     if (!cat.rubros.some(r => r.nombre === rubro)) return res.status(400).json({ error: 'Rubro inválido.' });
-    if (nuevo !== nombre && tiposDe(cat).some(t => t !== nombre && igual(t, nuevo))) return res.status(400).json({ error: `Ya existe el tipo de gasto "${nuevo}".` });
+    // Si ya existe otro con ese nombre, se unifican: gastos y proveedores pasan a ese.
+    const existente = tiposDe(cat).find(t => t !== nombre && igual(t, nuevo));
+    if (existente) {
+      cat.rubros = cat.rubros.map(r => ({ ...r, tipos: r.tipos.filter(t => t !== nombre) }));
+      cat.proveedores = cat.proveedores.map(p => (p.tipo === nombre ? { ...p, tipo: existente } : p));
+      await guardarCatalogo(cat);
+      const renombrados = await renombrarEnGastos('tipo', nombre, existente);
+      return res.json({ ...cat, renombrados, unificado: existente });
+    }
     cat.rubros = cat.rubros.map(r => {
       const sin = r.tipos.filter(t => t !== nombre);
       if (r.nombre === rubro) {
@@ -217,6 +225,42 @@ router.delete('/tipos', async (req, res) => {
   }
 });
 
+// Formas de pago: Cuenta corriente y Sin cargo son fijas (el sistema las usa).
+router.post('/pagos', async (req, res) => {
+  try {
+    if (!soloReportes(req, res)) return;
+    const nombre = limpio(req.body?.nombre, 40);
+    if (nombre.length < 2) return res.status(400).json({ error: 'Escribí la forma de pago.' });
+    const cat = await leerCatalogo();
+    const ex = cat.pagos.find(p => igual(p, nombre));
+    if (ex) return res.status(400).json({ error: `«${ex}» ya existe.` });
+    cat.pagos = [...cat.pagos.filter(p => p !== CC && p !== FREE), nombre, CC, FREE];
+    await guardarCatalogo(cat);
+    res.status(201).json(cat);
+  } catch (err) {
+    console.error('[finanzas/pagos post]', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.delete('/pagos', async (req, res) => {
+  try {
+    if (!soloReportes(req, res)) return;
+    const nombre = limpio(req.query.nombre, 40);
+    if (nombre === CC || nombre === FREE) return res.status(400).json({ error: 'Esa forma de pago es fija.' });
+    const cat = await leerCatalogo();
+    if (!cat.pagos.includes(nombre)) return res.status(404).json({ error: 'Forma de pago no encontrada.' });
+    const usos = (await usosEnGastos('pago', nombre)) + (await usosEnGastos('pagoForma', nombre));
+    if (usos) return res.status(400).json({ error: `«${nombre}» tiene ${usos} movimientos: no se puede borrar.` });
+    cat.pagos = cat.pagos.filter(p => p !== nombre);
+    await guardarCatalogo(cat);
+    res.json(cat);
+  } catch (err) {
+    console.error('[finanzas/pagos delete]', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 router.delete('/proveedores', async (req, res) => {
   try {
     if (!soloReportes(req, res)) return;
@@ -248,11 +292,16 @@ router.patch('/proveedores', async (req, res) => {
     const nuevoTipo = tipo ?? actual.tipo;
     if (destino.length < 2) return res.status(400).json({ error: 'El nombre es muy corto.' });
     if (!tiposDe(cat).includes(nuevoTipo)) return res.status(400).json({ error: 'Tipo de gasto inválido.' });
-    if (destino !== actual.nombre && cat.proveedores.some(p => p.nombre.toLowerCase() === destino.toLowerCase())) {
-      return res.status(400).json({ error: `Ya existe un proveedor "${destino}".` });
+    // Si ya existe otro con ese nombre, se unifican: sus gastos pasan a ese.
+    const existente = cat.proveedores.find((p, i) => i !== idx && igual(p.nombre, destino));
+    if (existente) {
+      const proveedores = cat.proveedores.filter((_, i) => i !== idx);
+      await catalogoRef().set({ rubros: cat.rubros, proveedores, pagos: pagosDe(cat), updatedAt: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
+      const renombrados = await renombrarEnGastos('proveedor', actual.nombre, existente.nombre);
+      return res.json({ proveedores, renombrados, unificado: existente.nombre });
     }
     const proveedores = cat.proveedores.map((p, i) => (i === idx ? { nombre: destino, tipo: nuevoTipo } : p));
-    await catalogoRef().set({ rubros: cat.rubros, proveedores, updatedAt: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
+    await catalogoRef().set({ rubros: cat.rubros, proveedores, pagos: pagosDe(cat), updatedAt: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
     let renombrados = 0;
     if (destino !== actual.nombre) {
       const snap = await getDb().collection(GASTOS).where('proveedor', '==', actual.nombre).get();
@@ -356,7 +405,7 @@ router.delete('/gastos/:id', async (req, res) => {
 router.post('/gastos/pagar', async (req, res) => {
   try {
     if (!esReportes(req.agent)) return res.status(403).json({ error: 'Solo administración registra pagos.' });
-    const { pago, error } = normalizarPago(req.body ?? {});
+    const { pago, error } = normalizarPago(req.body ?? {}, await leerCatalogo());
     if (error) return res.status(400).json({ error });
     const db = getDb();
     const refs = pago.ids.map(id => db.collection(GASTOS).doc(id));

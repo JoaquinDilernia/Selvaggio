@@ -15,7 +15,7 @@ import {
 
 /* ---------- Listas fijas del prototipo ---------- */
 const RCOL = { 'Mercadería': '#a14482', 'Bebidas': '#d9a45b', 'Gastos fijos': '#8aa0b8', 'Operativos': '#9aa86a', 'Sin clasificar': '#8a8178' };
-const RCOL_EXTRA = ['#b0605a', '#4f8f86', '#8a6bb0', '#a3874f'];
+const RCOL_EXTRA = ['#c0705a', '#6fa3a0', '#b08cc9', '#c9b36a', '#7f93d6', '#d68aa8'];
 const CC = 'Cuenta corriente', FREE = 'Sin cargo (muestra)';
 const PAGOS = ['Efectivo', 'Transferencia', 'QR / Mercado Pago', 'Tarjeta', CC, FREE];
 const FIJOS = ['Sueldos', 'Alquiler', 'Impuestos'];
@@ -23,8 +23,8 @@ const OTRO = 'Otro (sin proveedor fijo)';
 const SC = 'Sin clasificar';
 const MLBL = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 const ACC = '#a14482', MUTED = '#4a3a30', AMB = '#d9a45b', GOOD = '#7fc4a0', VENTA = '#4f9a74';
-const TABS = [['carga', 'Carga'], ['resumen', 'Resumen'], ['comp', 'Comparativos'], ['prov', 'Proveedores'], ['mov', 'Movimientos'], ['base', 'Base de datos']];
-const ACCESO_REPORTES = ['carga', 'resumen', 'comp', 'prov', 'mov', 'base'];
+const TABS = [['carga', 'Carga'], ['resumen', 'Resumen'], ['comp', 'Comparativos'], ['prov', 'Proveedores'], ['mov', 'Movimientos'], ['cfg', 'Configuración']];
+const ACCESO_REPORTES = ['carga', 'resumen', 'comp', 'prov', 'mov', 'cfg'];
 const ACCESO_EMPLEADOS = ['carga', 'mov'];
 const IMPORTADO = 'Importado (base histórica)';
 const TAB_KEY = 'selvaggio_finanzas_tab';
@@ -34,6 +34,16 @@ const sumBy = (list, fn) => { const acc = {}; list.forEach((x) => { const k = fn
 const upTo = (list, d) => list.filter((x) => Number(x.fecha.slice(8, 10)) <= d);
 const sum = (list) => list.reduce((a, x) => a + (x.monto || 0), 0);
 const faltan = (m) => { const o = []; if (!m.monto && m.pago !== FREE) o.push('monto'); if (!m.proveedor) o.push('proveedor'); if (!m.tipo) o.push('tipo de gasto'); if (!m.pago) o.push('forma de pago'); if (m.pago === CC && !m.pagado && !m.vence) o.push('vencimiento'); return o; };
+const clean = (t) => String(t || '').trim().replace(/s+/g, ' ');
+const lev = (a, b) => {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[a.length][b.length];
+};
+/** Nombre parecido a uno que ya existe (para avisar antes de duplicar). */
+const similar = (list, name, skip) => { const n = norm(name); return list.find((x) => { if (x === skip) return false; const a = norm(x); if (a === n) return false; if (n.length >= 4 && a.length >= 4 && (a.startsWith(n) || n.startsWith(a))) return true; return n.length >= 4 && lev(a, n) <= (n.length > 7 ? 2 : 1); }); };
+const noCf = () => ({ provN: '', provT: '', catN: '', catR: 'Mercadería', rubN: '', pagoN: '', q: '', edit: '', edVal: '', edT: '', msg: '', at: '', err: false, force: '' });
 const tipoArchivo = (f) => (f.type === 'application/pdf' ? 'pdf' : 'img');
 /** ISO del servidor → "dd/mm hh:mm" en hora argentina. */
 const tsTxt = (iso) => {
@@ -79,6 +89,7 @@ export class Logica {
       // 🆕 ingresos
       cierre: this.cierreDe(hoy, o.cierres), cMsg: '', cErr: false, cGuardando: false, movVista: 'gastos', cedit: null, cedErr: '', borrarCierre: null,
       aviso: '', exportando: false,
+      cf: noCf(), cfOcupado: false,
     };
   }
 
@@ -102,7 +113,9 @@ export class Logica {
     const sinTipo = PROV.filter((p) => !CATS.includes(MAP[p]));
     if (sinTipo.length) PROVS.push(['Otros', sinTipo]);
     const col = (r) => RCOL[r] || RCOL_EXTRA[Math.max(0, RUBROS.findIndex((x) => x[0] === r)) % RCOL_EXTRA.length];
-    return { RUBROS, RUBRO_OF, CATS, MAP, PROV, PROVS, col };
+    const base = (cat.pagos && cat.pagos.length ? cat.pagos : PAGOS).filter((p) => p !== CC && p !== FREE);
+    const PAGOS_L = [...base, CC, FREE];
+    return { RUBROS, RUBRO_OF, CATS, MAP, PROV, PROVS, col, PAGOS: PAGOS_L };
   }
 
   get reportes() { return !!this.state.catalogo?.reportes; }
@@ -129,17 +142,6 @@ export class Logica {
     const f = { ...this.state.form }, q = { ...this.state.q, [key]: v };
     if (key === 'prov') { f.proveedor = exact || ''; if (exact) { f.tipo = MAP[exact]; q.tipo = MAP[exact]; } } else f.tipo = exact || '';
     this.setState({ q, form: f, open: key, msg: '' });
-  }
-  /** Alta de proveedor (solo administración) desde "Sin coincidencias". */
-  async altaProv(nombre) {
-    const tipo = this.state.form.tipo || '';
-    try {
-      const r = await this.api.nuevoProveedor(nombre.trim(), tipo);
-      this.setState({ catalogo: { ...this.state.catalogo, proveedores: r.proveedores ?? [...this.state.catalogo.proveedores, { nombre: nombre.trim(), tipo }] } });
-      this.pickProv(nombre.trim());
-    } catch (err) {
-      this.setState({ msg: err.message, err: true, open: null });
-    }
   }
   async add(e) {
     if (e && e.preventDefault) e.preventDefault();
@@ -291,21 +293,114 @@ export class Logica {
     }
   }
 
-  /* ---------- Base de datos (rubros, tipos, proveedores) ---------- */
-  async baseOp(op, ...args) {
-    try {
-      const r = await this.api[op](...args);
-      const cat = { ...this.state.catalogo, ...(r.rubros ? { rubros: r.rubros } : {}), ...(r.proveedores ? { proveedores: r.proveedores } : {}) };
-      let mov = this.state.mov;
-      // Renombres: el servidor ya actualizó los gastos cargados; acá también.
-      const nuevo = args[1] && args[1].nuevoNombre ? args[1].nuevoNombre.trim().replace(/\s+/g, ' ') : '';
-      if (op === 'editarProveedor' && nuevo && nuevo !== args[0]) mov = mov.map((m) => (m.proveedor === args[0] ? { ...m, proveedor: nuevo } : m));
-      if (op === 'editarTipo' && nuevo && nuevo !== args[0]) mov = mov.map((m) => (m.tipo === args[0] ? { ...m, tipo: nuevo } : m));
-      this.setState({ catalogo: cat, mov });
-      return r;
-    } catch (err) {
-      return { error: err.message };
-    }
+  /* ---------- Configuración (listas editables, solo Administrativo) ---------- */
+  cfMsg(at, msg, err, extra) { this.setState({ cf: { ...this.state.cf, ...(extra || {}), at, msg, err: !!err } }); }
+  cfDone(at, msg, cat, extra, mov) {
+    const catalogo = { ...this.state.catalogo, ...(cat.rubros ? { rubros: cat.rubros } : {}), ...(cat.proveedores ? { proveedores: cat.proveedores } : {}), ...(cat.pagos ? { pagos: cat.pagos } : {}) };
+    const st = { catalogo, cfOcupado: false, cf: { ...this.state.cf, edit: '', edVal: '', edT: '', force: '', ...(extra || {}), at, msg, err: false } };
+    if (mov) st.mov = mov;
+    this.setState(st);
+  }
+  /** Llama al servidor; si falla deja el error en el bloque correspondiente. */
+  async cfApi(at, fn) {
+    if (this.state.cfOcupado) return null;
+    this.setState({ cfOcupado: true });
+    try { return await fn(); } catch (err) { this.setState({ cfOcupado: false }); this.cfMsg(at, err.message, true); return null; }
+  }
+  async addProv(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    const { PROV, MAP } = this.listas();
+    const c = this.state.cf, n = clean(c.provN);
+    if (!n) return this.cfMsg('prov', 'Escribí el nombre del proveedor.', true);
+    if (!c.provT) return this.cfMsg('prov', 'Elegí el tipo de gasto que se le asigna por defecto.', true);
+    const ex = PROV.find((x) => norm(x) === norm(n));
+    if (ex) return this.cfMsg('prov', '«' + ex + '» ya existe (en ' + MAP[ex] + ').', true);
+    const sim = similar(PROV, n);
+    if (sim && c.force !== 'prov:' + n) return this.cfMsg('prov', 'Se parece a «' + sim + '», que ya existe. Si es otro proveedor, tocá Agregar de nuevo.', true, { force: 'prov:' + n });
+    const r = await this.cfApi('prov', () => this.api.nuevoProveedor(n, c.provT));
+    if (r) this.cfDone('prov', '«' + n + '» agregado en ' + c.provT + '. Ya aparece en la carga.', { proveedores: r.proveedores }, { provN: '' });
+  }
+  async saveProv(old) {
+    const { PROV, MAP } = this.listas();
+    const c = this.state.cf, n = clean(c.edVal), t = c.edT || MAP[old];
+    if (!n) return this.cfMsg('prov', 'El nombre no puede quedar vacío.', true);
+    const ex = PROV.find((x) => x !== old && norm(x) === norm(n));
+    const cnt = this.state.mov.filter((m) => m.proveedor === old).length;
+    const msg = ex ? '«' + old + '» se unificó con «' + ex + '»' + (cnt ? ' · ' + cnt + ' movimientos pasaron a ' + ex + '.' : '.')
+      : n !== old ? 'Renombrado a «' + n + '»' + (cnt ? ' · ' + cnt + ' movimientos actualizados.' : '.') : '«' + n + '» ahora sugiere ' + t + ' (los movimientos ya cargados no cambian).';
+    const r = await this.cfApi('prov', () => this.api.editarProveedor(old, { nuevoNombre: ex || n, tipo: t }));
+    if (!r) return;
+    const to = ex || n;
+    this.cfDone('prov', msg, { proveedores: r.proveedores }, null, to !== old ? this.state.mov.map((m) => (m.proveedor === old ? { ...m, proveedor: to } : m)) : null);
+  }
+  async delProv(n) {
+    const cnt = this.state.mov.filter((m) => m.proveedor === n).length;
+    if (cnt) return this.cfMsg('prov', '«' + n + '» tiene ' + cnt + ' movimientos: no se puede borrar. Si está repetido, editalo y ponele el nombre del otro para unificarlos.', true);
+    const r = await this.cfApi('prov', () => this.api.borrarProveedor(n));
+    if (r) this.cfDone('prov', '«' + n + '» eliminado.', r);
+  }
+  async addCat(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    const { RUBROS, RUBRO_OF, CATS } = this.listas();
+    const c = this.state.cf, n = clean(c.catN), r = c.catR || (RUBROS[0] || [''])[0];
+    if (!n) return this.cfMsg('cat', 'Escribí el nombre del tipo de gasto.', true);
+    if (!RUBROS.some((x) => x[0] === r)) return this.cfMsg('cat', 'Elegí un rubro.', true);
+    const ex = CATS.find((x) => norm(x) === norm(n));
+    if (ex) return this.cfMsg('cat', '«' + ex + '» ya existe (en ' + RUBRO_OF[ex] + ').', true);
+    const sim = similar(CATS, n);
+    if (sim && c.force !== 'cat:' + n) return this.cfMsg('cat', 'Se parece a «' + sim + '», que ya existe. Si es otro tipo de gasto, tocá Agregar de nuevo.', true, { force: 'cat:' + n });
+    const res = await this.cfApi('cat', () => this.api.nuevoTipo(n, r));
+    if (res) this.cfDone('cat', '«' + n + '» agregado en ' + r + '.', res, { catN: '' });
+  }
+  async saveCat(old) {
+    const { RUBRO_OF, CATS } = this.listas();
+    const c = this.state.cf, n = clean(c.edVal), r = c.edT || RUBRO_OF[old];
+    if (!n) return this.cfMsg('cat', 'El nombre no puede quedar vacío.', true);
+    const ex = CATS.find((x) => x !== old && norm(x) === norm(n));
+    const to = ex || n, cnt = this.state.mov.filter((m) => m.tipo === old).length;
+    const msg = ex ? '«' + old + '» se unificó con «' + ex + '»' + (cnt ? ' · ' + cnt + ' movimientos pasaron a ' + ex + '.' : '.') : (n !== old ? 'Renombrado a «' + n + '»' + (cnt ? ' · ' + cnt + ' movimientos actualizados.' : '.') : '«' + n + '» ahora está en ' + r + '.');
+    const res = await this.cfApi('cat', () => this.api.editarTipo(old, { nuevoNombre: to, rubro: r }));
+    if (!res) return;
+    this.cfDone('cat', msg, res, null, to !== old ? this.state.mov.map((m) => (m.tipo === old ? { ...m, tipo: to } : m)) : null);
+  }
+  async delCat(n) {
+    const cnt = this.state.mov.filter((m) => m.tipo === n).length, np = (this.state.catalogo.proveedores || []).filter((p) => p.tipo === n).length;
+    if (cnt || np) return this.cfMsg('cat', '«' + n + '» está en uso (' + [cnt ? cnt + ' movimientos' : '', np ? np + ' proveedores' : ''].filter(Boolean).join(' y ') + '): no se puede borrar. Si está repetido, editalo y ponele el nombre del otro para unificarlos.', true);
+    const r = await this.cfApi('cat', () => this.api.borrarTipo(n));
+    if (r) this.cfDone('cat', '«' + n + '» eliminado.', r);
+  }
+  async addRub(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    const { RUBROS } = this.listas();
+    const n = clean(this.state.cf.rubN);
+    if (!n) return this.cfMsg('cat', 'Escribí el nombre del rubro.', true);
+    const ex = RUBROS.find((x) => norm(x[0]) === norm(n));
+    if (ex) return this.cfMsg('cat', 'El rubro «' + ex[0] + '» ya existe.', true);
+    const r = await this.cfApi('cat', () => this.api.nuevoRubro(n));
+    if (r) this.cfDone('cat', 'Rubro «' + n + '» creado. Ahora agregale tipos de gasto.', r, { rubN: '', catR: n });
+  }
+  async delRub(n) {
+    const { RUBROS } = this.listas();
+    const rb = RUBROS.find((x) => x[0] === n);
+    if (rb && rb[1].length) return this.cfMsg('cat', 'El rubro «' + n + '» tiene tipos de gasto: movelos o borralos primero.', true);
+    const r = await this.cfApi('cat', () => this.api.borrarRubro(n));
+    if (r) this.cfDone('cat', 'Rubro «' + n + '» eliminado.', r, this.state.cf.catR === n ? { catR: (r.rubros[0] || {}).nombre || '' } : null);
+  }
+  async addPago(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    const { PAGOS: P } = this.listas();
+    const n = clean(this.state.cf.pagoN);
+    if (!n) return this.cfMsg('pago', 'Escribí la forma de pago.', true);
+    const ex = P.find((x) => norm(x) === norm(n));
+    if (ex) return this.cfMsg('pago', '«' + ex + '» ya existe.', true);
+    const r = await this.cfApi('pago', () => this.api.nuevoPago(n));
+    if (r) this.cfDone('pago', '«' + n + '» agregada.', r, { pagoN: '' });
+  }
+  async delPago(n) {
+    const cnt = this.state.mov.filter((m) => m.pago === n || m.pagoForma === n).length;
+    if (cnt) return this.cfMsg('pago', '«' + n + '» tiene ' + cnt + ' movimientos: no se puede borrar.', true);
+    const r = await this.cfApi('pago', () => this.api.borrarPago(n));
+    if (r) this.cfDone('pago', '«' + n + '» eliminada.', r);
   }
 
   /* ---------- Exportar ---------- */
@@ -330,7 +425,7 @@ export class Logica {
 
   renderVals() {
     const s = this.state;
-    const { RUBROS, RUBRO_OF, CATS, MAP, PROV, PROVS, col } = this.listas();
+    const { RUBROS, RUBRO_OF, CATS, MAP, PROV, PROVS, col, PAGOS } = this.listas();
     const rubOf = (m) => RUBRO_OF[m.tipo] || SC;
     const RC = (r) => (r === SC ? RCOL[SC] : col(r));
     const TODAY = hoyAR(), CUR = TODAY.slice(0, 7), DAY = Number(TODAY.slice(8, 10));
@@ -557,6 +652,23 @@ export class Logica {
     ['efectivo', 'tarjeta', 'qr', 'transferencia', 'cubiertos', 'obs'].forEach((k) => { ceOn[k] = (e) => this.setCed(k, e.target.value); });
     const msgSt = (err) => 'font-size: 13px; padding: 10px 12px; border-radius: 8px; background: ' + (err ? '#3a1d22' : '#1d3328') + '; color: ' + (err ? '#f2a3b1' : '#9fdcbc');
 
+    /* Configuración */
+    const cf = s.cf, usoP = {}, usoT = {}, usoPg = {}, provT = {};
+    s.mov.forEach((m) => { if (m.proveedor) usoP[m.proveedor] = (usoP[m.proveedor] || 0) + 1; if (m.tipo) usoT[m.tipo] = (usoT[m.tipo] || 0) + 1; if (m.pago) usoPg[m.pago] = (usoPg[m.pago] || 0) + 1; });
+    (s.catalogo.proveedores || []).forEach((p) => { provT[p.tipo] = (provT[p.tipo] || 0) + 1; });
+    const cq = norm(cf.q || ''), catGroups = RUBROS.map((r) => ({ label: r[0], items: r[1] })), rubroNames = RUBROS.map((r) => r[0]);
+    const cfEd = (key, val, t) => ({ editing: cf.edit === key, notEditing: cf.edit !== key, edVal: cf.edVal, edT: cf.edT,
+      onEdVal: (e) => this.setState({ cf: { ...this.state.cf, edVal: e.target.value } }), onEdT: (e) => this.setState({ cf: { ...this.state.cf, edT: e.target.value } }),
+      startEd: () => this.setState({ cf: { ...this.state.cf, edit: key, edVal: val, edT: t, msg: '' } }), cancel: () => this.setState({ cf: { ...this.state.cf, edit: '' } }) });
+    const cfProvGroups = PROVS.map(([t, items]) => ({ label: t, rubro: RUBRO_OF[t] || '', dot: 'width: 10px; height: 10px; border-radius: 3px; background: ' + (RUBRO_OF[t] ? col(RUBRO_OF[t]) : '#8a8178'),
+      items: items.filter((p) => !cq || norm(p).includes(cq) || norm(t).includes(cq)).map((p) => ({ name: p, uso: usoP[p] ? usoP[p] + ' mov.' : 'sin uso', catGroups,
+        ...cfEd('prov:' + p, p, MAP[p]), save: (e) => { if (e && e.preventDefault) e.preventDefault(); this.saveProv(p); }, del: () => this.delProv(p) })) })).filter((g) => g.items.length);
+    const cfRubros = RUBROS.map(([r, cats]) => ({ name: r, dot: 'width: 10px; height: 10px; border-radius: 3px; background: ' + col(r), vacio: cats.length === 0, sinCats: cats.length === 0, del: () => this.delRub(r),
+      cats: cats.map((c) => ({ name: c, uso: [usoT[c] ? usoT[c] + ' mov.' : '', provT[c] ? provT[c] + ' prov.' : ''].filter(Boolean).join(' · ') || 'sin uso', rubros: rubroNames,
+        ...cfEd('cat:' + c, c, r), save: (e) => { if (e && e.preventDefault) e.preventDefault(); this.saveCat(c); }, del: () => this.delCat(c) })) }));
+    const cfOn = {};
+    ['provN', 'provT', 'catN', 'catR', 'rubN', 'pagoN', 'q'].forEach((k) => { cfOn[k] = (e) => this.setState({ cf: { ...this.state.cf, [k]: e.target.value, force: '' } }); });
+
     const acceso = reportes ? ACCESO_REPORTES : ACCESO_EMPLEADOS;
     const ok = (id) => acceso.indexOf(id) >= 0;
     const tab = ok(s.tab) ? s.tab : 'carga';
@@ -569,12 +681,16 @@ export class Logica {
       aviso: s.aviso, hayAviso: !!s.aviso,
       tabs: TABS.filter(([id]) => ok(id)).map(([id, label]) => ({ label, pick: () => this.irTab(id),
         style: 'height: 44px; padding: 0 18px; border: none; border-bottom: 2px solid ' + (tab === id ? ACC : 'transparent') + '; background: transparent; color: ' + (tab === id ? '#f3ece1' : '#a89c8e') + '; font-weight: ' + (tab === id ? 600 : 500) + '; font-size: 14px; cursor: pointer; margin-bottom: -1px' })),
-      tabCarga: tab === 'carga', tabResumen: tab === 'resumen', tabComp: tab === 'comp', tabProv: tab === 'prov', tabMov: tab === 'mov', tabBase: tab === 'base',
-      base: {
-        rubros: RUBROS, proveedores: s.catalogo.proveedores || [], col: RC, fmt,
-        usos: (() => { const prov = {}, tipo = {}; s.mov.forEach((m) => { if (m.proveedor) { const o = prov[m.proveedor] = prov[m.proveedor] || { n: 0, t: 0 }; o.n += 1; o.t += m.monto || 0; } if (m.tipo) tipo[m.tipo] = (tipo[m.tipo] || 0) + 1; }); return { prov, tipo }; })(),
-        op: (op, ...args) => this.baseOp(op, ...args),
-      },
+      tabCarga: tab === 'carga', tabResumen: tab === 'resumen', tabComp: tab === 'comp', tabProv: tab === 'prov', tabMov: tab === 'mov', tabCfg: tab === 'cfg',
+      // Configuración
+      cf, cfOn, cfProvGroups, cfRubros, cfProvEmpty: cfProvGroups.length === 0, cfProvCount: PROV.length + ' proveedores', cfCatCount: RUBROS.length + ' rubros · ' + CATS.length + ' tipos',
+      cfPagos: PAGOS.map((p) => { const fija = p === CC || p === FREE; return { name: p, uso: usoPg[p] ? usoPg[p] + ' mov.' : '', fija, borrable: !fija, del: () => this.delPago(p) }; }),
+      cfMsgAt: { prov: !!cf.msg && cf.at === 'prov', cat: !!cf.msg && cf.at === 'cat', pago: !!cf.msg && cf.at === 'pago' },
+      cfMsgStyle: msgSt(cf.err),
+      cfAddProv: (e) => this.addProv(e), cfAddCat: (e) => this.addCat(e), cfAddRub: (e) => this.addRub(e), cfAddPago: (e) => this.addPago(e),
+      isAdmin: ok('cfg'), notAdmin: !ok('cfg'),
+      altaProv: (e) => { if (e && e.preventDefault) e.preventDefault(); this.irTab('cfg', { open: null, cf: { ...noCf(), provN: clean(this.state.q.prov) } }); },
+      altaTipo: (e) => { if (e && e.preventDefault) e.preventDefault(); this.irTab('cfg', { open: null, cf: { ...noCf(), catN: clean(this.state.q.tipo) } }); },
       kpis, alertas, ventasKpis, hayVentasKpis: ventasKpis.length > 0, alertTitle: 'Alertas de ' + mN(CUR).toLowerCase(),
       bars, barsSub, hayVentas,
       cmpKpis, cmpVentasKpis, hayCmpVentas: cmpVentasKpis.length > 0, subas, bajas, subasEmpty: subas.length === 0, bajasEmpty: bajas.length === 0, provVar, cmpA: A, cmpB: B, labA: mName(A), labB: mName(B), monthOpts: MESES.map(([v, l]) => ({ v, l })), monthOptsDesc: [...MESES].reverse().map(([v, l]) => ({ v, l })), rangoTxt,
@@ -594,7 +710,7 @@ export class Logica {
       hayPaySel: Object.keys(s.paySel || {}).some((k) => s.paySel[k]), payMany: () => this.payMany(),
       payOpen: !!s.payDlg, pd: s.payDlg || {}, pdErr: s.payDlg && s.payDlg.err, pdErrStyle: msgSt(s.payDlg && s.payDlg.err && s.payDlg.err !== 'Guardando…'), pdOn: { fecha: (e) => this.setState({ payDlg: { ...this.state.payDlg, fecha: e.target.value } }), forma: (e) => this.setState({ payDlg: { ...this.state.payDlg, forma: e.target.value } }) },
       pdTxt: (() => { if (!s.payDlg) return ''; const l = s.mov.filter((m) => s.payDlg.ids.indexOf(m.id) >= 0); return l.length + (l.length === 1 ? ' compra' : ' compras') + ' · ' + Array.from(new Set(l.map((m) => m.proveedor || 'Sin proveedor'))).join(', ') + ' · total ' + fmt2(sum(l)); })(),
-      pdFormas: ['Transferencia', 'Efectivo', 'QR / Mercado Pago', 'Tarjeta'], confirmPay: (e) => this.confirmPay(e), cancelPay: () => this.setState({ payDlg: null }),
+      pdFormas: PAGOS.filter((x) => x !== CC && x !== FREE), confirmPay: (e) => this.confirmPay(e), cancelPay: () => this.setState({ payDlg: null }),
       top10, provMes: PM, provMesLbl: PM ? mName(PM) : 'Todos los meses (' + rangoMeses + ')', todosMesesLbl: 'Todos los meses (' + rangoMeses + ')', setProvMes: (e) => this.setState({ provMes: e.target.value }),
       provPrev: () => { const ks = MESES.map((x) => x[0]), ix = ks.indexOf(this.state.provMes); this.setState({ provMes: ix < 0 ? ks[ks.length - 1] : ks[Math.max(0, ix - 1)] }); },
       provNext: () => { const ks = MESES.map((x) => x[0]), ix = ks.indexOf(this.state.provMes); this.setState({ provMes: ix < 0 ? ks[ks.length - 1] : ks[Math.min(ks.length - 1, ix + 1)] }); },
@@ -602,7 +718,7 @@ export class Logica {
       fCount: movGastos ? rows.length + ' registros' : ingRows.length + (ingRows.length === 1 ? ' cierre' : ' cierres'), fTotal: fmt2(movGastos ? sum(filtered) : totalIng),
       evoOpen: movGastos && evoOpen, evo, evoTitle: [F.prov, F.tipo, F.rubro].filter(Boolean).join(' · '), evoTotal: 'total ' + rangoMeses + ' ' + fmt(sum(noMes)),
       evoSinMonto: evoOpen && evoSin > 0, evoSinMontoTxt: '⚠ ' + evoSin + (evoSin === 1 ? ' compra sin monto cargado' : ' compras sin monto cargado') + ': no suman en los totales.',
-      rubroNames: RUBROS.map((r) => r[0]),
+      rubroNames,
       movGastos, movIngresos: !movGastos, ingRows, sinIng: !movGastos && ingRows.length === 0,
       verGastos: () => this.setState({ movVista: 'gastos' }), verIngresos: () => this.setState({ movVista: 'ingresos' }), movGBtn: btn(movGastos), movIBtn: btn(!movGastos),
       ultimos, cargadosHoy: s.mov.filter((m) => m.fecha === TODAY).length + ' movimientos',
@@ -635,10 +751,8 @@ export class Logica {
         tipo: sTipo.map((t) => ({ label: t, hint: RUBRO_OF[t], pick: (e) => { if (e && e.preventDefault) e.preventDefault(); this.pickTipo(t); } }))
       },
       none: { prov: sProv.length === 0, tipo: sTipo.length === 0 },
-      alta: { prov: reportes && sProv.length === 0 && s.q.prov.trim().length > 1 }, altaTxt: '+ Dar de alta «' + s.q.prov.trim() + '»' + (s.form.tipo ? ' como ' + s.form.tipo : ''),
-      altaProv: (e) => { if (e && e.preventDefault) e.preventDefault(); this.altaProv(this.state.q.prov); },
       cats: CATS, pagos: PAGOS, prov: PROV,
-      catGroups: RUBROS.map((r) => ({ label: r[0], items: r[1] })),
+      catGroups,
       // 🆕 Cierre del día
       cierre: C, cOn, cTotal: fmt2(cTotal), cExiste: !!cExiste, cExisteTxt: cExiste ? 'Ya hay un cierre del ' + dFmt(C.fecha) + ' (cargó ' + (cExiste.por || '—') + '): al guardar se actualiza.' : '',
       guardarCierre: (e) => this.guardarCierre(e), cGuardarTxt: s.cGuardando ? 'Guardando…' : cExiste ? 'Actualizar cierre' : 'Guardar cierre',

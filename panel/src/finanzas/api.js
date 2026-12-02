@@ -50,4 +50,6 @@ export const finanzasApi = {
   nuevoTipo: (nombre, rubro) => pedir('/tipos', { method: 'POST', body: { nombre, rubro } }),
   editarTipo: (nombre, cambios) => pedir('/tipos', { method: 'PATCH', body: { nombre, ...cambios } }),
   borrarTipo: (nombre) => pedir(`/tipos?nombre=${encodeURIComponent(nombre)}`, { method: 'DELETE' }),
+  nuevoPago: (nombre) => pedir('/pagos', { method: 'POST', body: { nombre } }),
+  borrarPago: (nombre) => pedir(`/pagos?nombre=${encodeURIComponent(nombre)}`, { method: 'DELETE' }),
 };
