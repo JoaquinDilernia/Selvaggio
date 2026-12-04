@@ -426,7 +426,11 @@ async function processIncomingMessageInternal(msg) {
   // El motivo va primero: puede venir en la misma línea que [ESCALAR_X], que
   // parseEscalationMarker borra entera.
   const { reason: escalationReason, detail: escalationDetail, cleanText: textAfterReason } = parseReasonMarker(botReply);
-  const { shouldEscalate, assignTo, cleanText: textAfterEscalation } = parseEscalationMarker(textAfterReason, areas);
+  const { shouldEscalate: escalarMarcado, assignTo, cleanText: textAfterEscalation } = parseEscalationMarker(textAfterReason, areas);
+  // [MOTIVO] solo se pone al derivar: si vino sin [ESCALAR…] (Haiku lo olvida a
+  // veces y el cliente quedaba esperando a "alguien del equipo"), se deriva igual.
+  const shouldEscalate = escalarMarcado || !!escalationReason;
+  if (shouldEscalate && !escalarMarcado) console.log(`[bot] [MOTIVO] sin [ESCALAR] para ${from}: se deriva igual`);
   const { shouldClose: closeMarker, cleanText: textAfterClose } = parseCloseMarker(textAfterEscalation);
   const { labels: botLabels, newLabels: botNewLabels, cleanText: textAfterLabels } = parseLabelMarkers(textAfterClose);
   const cleanText = toWhatsAppBold(textAfterLabels);

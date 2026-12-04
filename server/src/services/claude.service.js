@@ -3,10 +3,18 @@ import { getDb } from './firebase.service.js';
 import { reasonPromptLines } from './escalationReasons.js';
 import { sessionHistory } from './sessionHistory.js';
 
-const MODEL = 'claude-sonnet-5';
-// Caché de prompt: escribir cuesta 1.25x la entrada con TTL 5 min y 2x con
-// TTL 1 h; leer, 0.1x.
-const PRICING = { inputPerMTok: 2.00, outputPerMTok: 10.00, cacheWritePerMTok: 2.50, cacheWrite1hPerMTok: 4.00, cacheReadPerMTok: 0.20 };
+// Bot y resúmenes en Haiku 5.5 desde el 4/12/2026: en 80 charlas reales comparadas
+// (scripts/eval-modelo.mjs) respondió igual o mejor que Sonnet 5 y cuesta ~17x
+// menos. La transcripción de PDFs para la KB sigue en Sonnet (rara y delicada).
+const MODEL = 'claude-haiku-5-5';
+const MODEL_PDF = 'claude-sonnet-5';
+// US$ por millón de tokens. Caché: escribir 1.25x la entrada (TTL 5 min) o 2x
+// (TTL 1 h); leer 0.1x.
+const PRICES = { 'claude-haiku-5-5': [0.10, 0.50], 'claude-sonnet-5': [2.00, 10.00] };
+const pricing = (model) => {
+  const [input, output] = PRICES[model];
+  return { inputPerMTok: input, outputPerMTok: output, cacheWritePerMTok: input * 1.25, cacheWrite1hPerMTok: input * 2, cacheReadPerMTok: input * 0.1 };
+};
 
 // Con adaptive thinking (Sonnet 5) el primer bloque puede ser 'thinking' y no
 // 'text' — leer content[0].text a ciegas devuelve undefined y rompe la respuesta.
@@ -15,7 +23,8 @@ function extractText(response) {
   return textBlock?.text ?? '';
 }
 
-function logUsage(usage, type) {
+function logUsage(usage, type, model = MODEL) {
+  const PRICING = pricing(model);
   if (!usage?.input_tokens && !usage?.cache_read_input_tokens) return;
   const cacheWrite = usage.cache_creation_input_tokens ?? 0;
   const cacheWrite1h = usage.cache_creation?.ephemeral_1h_input_tokens ?? 0;
@@ -28,7 +37,7 @@ function logUsage(usage, type) {
     (usage.output_tokens / 1e6) * PRICING.outputPerMTok;
   getDb().collection('bot-selvaggio_usage_logs').add({
     service: 'claude',
-    model: MODEL,
+    model,
     inputTokens: usage.input_tokens, // sólo la parte NO cacheada
     cacheWriteTokens: cacheWrite,
     cacheWrite1hTokens: cacheWrite1h,
@@ -141,7 +150,8 @@ export async function generateConversationSummary(messages) {
 
   const response = await callAnthropicAPI({
     model: MODEL,
-    max_tokens: 350,
+    // Haiku piensa dentro de max_tokens: con 350 el resumen podía salir vacío.
+    max_tokens: 1500,
     system: 'Generás resúmenes breves de conversaciones de atención al cliente en español rioplatense. Respondés SOLO con el resumen, sin encabezados ni listas.',
     messages: [{
       role: 'user',
@@ -236,7 +246,10 @@ IMPORTANTE — EXACTITUD:
 - Si te mandan una imagen, contestá con amabilidad según lo que se ve y la charla. Nunca respondas "no puedo ayudarte con eso" ni que la imagen "no tiene relación".
 - Si te mandan un CV (en texto, imagen o archivo), agradecé y pasá el link para cargarlo en la web. No digas que no podés abrir el archivo ni le pidas que te lo escriba.
 - Horarios: el local abre de tarde/noche, así que una hora ambigua ("a las 9", "11:30") es de noche (21:00, 23:30). No ofrezcas reservas en el horario de cierre ni después.
-- Cada charla es independiente: no retomes temas de charlas anteriores salvo que el cliente los mencione.`;
+- Cada charla es independiente: no retomes temas de charlas anteriores salvo que el cliente los mencione.
+- Antes de pedir un dato (nombre, cantidad de personas, fecha, horario, sector, teléfono), revisá la charla: si el cliente ya lo dio, usalo y no lo vuelvas a pedir. Si armaste un resumen y el cliente lo acepta ("sí", "dale", "confirmado", "perfecto"), esos datos son los confirmados: guardá la reserva o el pedido con la herramienta en ese mismo momento y confirmá. No vuelvas a preguntar nada que figure en tu resumen.
+- Si la reserva (evento o La Cava) lleva seña, al confirmarla decí siempre el monto de la seña, el alias para transferir y que mande el comprobante por este chat.
+- Si le decís al cliente que lo pasás con alguien del equipo, SIEMPRE agregá el marcador de derivación ([ESCALAR…]) y el [MOTIVO:…]: sin el marcador nadie del equipo se entera y el cliente queda esperando.`;
 
 // Exportada para scripts/eval-modelo.mjs (comparar modelos con charlas reales).
 export function buildSystemPrompt(botConfig = {}, knowledgeBase, customerContext, availableLabels = [], areas = [], extraSystem = '') {
@@ -301,7 +314,7 @@ function buildMessages(conversationHistory, newMessage, imageData = null) {
  */
 export async function transcribirPdf(buffer, titulo = '') {
   const response = await callAnthropicAPI({
-    model: MODEL,
+    model: MODEL_PDF,
     max_tokens: 16000,
     system: 'Transcribís documentos de un wine bar (cartas, menús, propuestas de eventos, políticas) a texto plano en español. Respondés SOLO con la transcripción.',
     messages: [{
@@ -317,6 +330,6 @@ export async function transcribirPdf(buffer, titulo = '') {
       ],
     }],
   });
-  logUsage(response.usage, 'kb_pdf');
+  logUsage(response.usage, 'kb_pdf', MODEL_PDF);
   return extractText(response).trim();
 }

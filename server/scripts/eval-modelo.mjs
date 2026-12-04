@@ -5,7 +5,10 @@
 // documentos) se SIMULAN: no se crea ni se modifica nada. Un tercer modelo
 // (juez) compara las dos respuestas a ciegas.
 //
-//   node --import dotenv/config scripts/eval-modelo.mjs [--n 50] [--desde 2026-11-24] [--b claude-haiku-5-5]
+//   node --import dotenv/config scripts/eval-modelo.mjs [--n 50] [--desde 2026-11-24] [--b claude-haiku-5-5] [--cierres]
+//
+// --cierres: solo mensajes en los que el bot original CERRÓ algo (reserva,
+// pedido, Cava, evento confirmados): la parte más delicada.
 //
 // Resultado: un JSON con todo en --out (por defecto ./eval-<fecha>.json).
 process.env.SELVAGGIO_TEST_WRITES = '1'; // red de seguridad: cualquier alta va a colecciones _test
@@ -16,6 +19,8 @@ const DESDE = new Date(`${arg('desde', '2026-11-24')}T03:00:00Z`);
 const MODEL_A = arg('a', 'claude-sonnet-5');
 const MODEL_B = arg('b', 'claude-haiku-5-5');
 const JUEZ = arg('juez', 'claude-opus-5-5');
+const CIERRES = process.argv.includes('--cierres');
+const CIERRE_RE = /(qued[óo]|queda|est[áa]) (confirmad|registrad|cargad|reservad|anotad|tomad)|reserva confirmada|pedido (confirmado|registrado)|te (reserv[ée]|anot[ée])|confirmad[oa]s? (tu|la|el|su) (reserva|pedido|lugar)/i;
 const OUT = arg('out', `eval-${new Date().toISOString().slice(0, 10)}.json`);
 
 // US$ por millón de tokens: [entrada, salida]. Escritura de caché 1.25x (5 min)
@@ -104,6 +109,7 @@ for (const doc of convs.docs) {
     if (m.role !== 'user' || msgs[i + 1].role !== 'assistant' || ts < DESDE.getTime()) continue;
     const t = (m.transcript ?? m.content ?? '').trim();
     if (!t || /^\[Imagen recibida\]$/.test(t) || m.mediaType === 'image') continue;
+    if (CIERRES && !CIERRE_RE.test(msgs[i + 1].content ?? '')) continue;
     propios.push({ contactId: doc.id, channel: c.channel ?? 'whatsapp', contactName: c.contactName, i, ts, texto: t, tema: TEMA.test(t) });
   }
   // Como mucho 2 por charla, para que no domine una sola.
@@ -111,7 +117,7 @@ for (const doc of convs.docs) {
   candidatos.push(...propios.slice(0, 2).map(p => ({ ...p, msgs })));
 }
 candidatos.sort(() => rnd() - 0.5);
-const conTema = candidatos.filter(c => c.tema).slice(0, Math.ceil(N / 2));
+const conTema = CIERRES ? candidatos.slice(0, N) : candidatos.filter(c => c.tema).slice(0, Math.ceil(N / 2));
 const resto = candidatos.filter(c => !conTema.includes(c)).slice(0, N - conTema.length);
 const muestra = [...conTema, ...resto];
 console.log(`${candidatos.length} candidatos en ${convs.size} charlas; muestra ${muestra.length} (${conTema.length} de reservas/pedidos)`);
@@ -212,7 +218,7 @@ const graves = (m) => sum(r => r.errores[m].filter(e => e.gravedad === 'grave').
 const conGrave = (m) => resultados.filter(r => r.errores[m].some(e => e.gravedad === 'grave')).length;
 console.log(`\n=== ${resultados.length} casos ===`);
 for (const m of [MODEL_A, MODEL_B]) {
-  console.log(`${m}: gana ${resultados.filter(r => r.ganador === m).length} | respuestas con error grave ${conGrave(m)} (${graves(m)} errores) | US$/resp ${(sum(r => r[m].usd) / resultados.length).toFixed(4)} | seg/resp ${(sum(r => r[m].segundos) / resultados.length).toFixed(1)} | herramientas ${sum(r => r[m].llamadas.length)}`);
+  console.log(`${m}: gana ${resultados.filter(r => r.ganador === m).length} | respuestas con error grave ${conGrave(m)} (${graves(m)} errores) | US$/resp ${(sum(r => r[m].usd) / resultados.length).toFixed(4)} | seg/resp ${(sum(r => r[m].segundos) / resultados.length).toFixed(1)} | herramientas ${sum(r => r[m].llamadas.length)} | casos en que guardó algo ${resultados.filter(r => r[m].llamadas.some(l => ESCRIBEN.has(l.tool))).length}`);
 }
 console.log(`empates ${resultados.filter(r => r.ganador === 'empate').length} | costo total de la prueba US$ ${sum(r => r[MODEL_A].usd + r[MODEL_B].usd + r.juezUsd).toFixed(2)}`);
 console.log(`detalle: ${OUT}`);
