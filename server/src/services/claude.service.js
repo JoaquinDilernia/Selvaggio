@@ -4,8 +4,9 @@ import { reasonPromptLines } from './escalationReasons.js';
 import { sessionHistory } from './sessionHistory.js';
 
 const MODEL = 'claude-sonnet-5';
-// Caché de prompt: escribir cuesta 1.25x la entrada (TTL 5 min), leer 0.1x.
-const PRICING = { inputPerMTok: 2.00, outputPerMTok: 10.00, cacheWritePerMTok: 2.50, cacheReadPerMTok: 0.20 };
+// Caché de prompt: escribir cuesta 1.25x la entrada con TTL 5 min y 2x con
+// TTL 1 h; leer, 0.1x.
+const PRICING = { inputPerMTok: 2.00, outputPerMTok: 10.00, cacheWritePerMTok: 2.50, cacheWrite1hPerMTok: 4.00, cacheReadPerMTok: 0.20 };
 
 // Con adaptive thinking (Sonnet 5) el primer bloque puede ser 'thinking' y no
 // 'text' — leer content[0].text a ciegas devuelve undefined y rompe la respuesta.
@@ -17,10 +18,12 @@ function extractText(response) {
 function logUsage(usage, type) {
   if (!usage?.input_tokens && !usage?.cache_read_input_tokens) return;
   const cacheWrite = usage.cache_creation_input_tokens ?? 0;
+  const cacheWrite1h = usage.cache_creation?.ephemeral_1h_input_tokens ?? 0;
   const cacheRead = usage.cache_read_input_tokens ?? 0;
   const costUSD =
     (usage.input_tokens / 1e6) * PRICING.inputPerMTok +
-    (cacheWrite / 1e6) * PRICING.cacheWritePerMTok +
+    ((cacheWrite - cacheWrite1h) / 1e6) * PRICING.cacheWritePerMTok +
+    (cacheWrite1h / 1e6) * PRICING.cacheWrite1hPerMTok +
     (cacheRead / 1e6) * PRICING.cacheReadPerMTok +
     (usage.output_tokens / 1e6) * PRICING.outputPerMTok;
   getDb().collection('bot-selvaggio_usage_logs').add({
@@ -28,6 +31,7 @@ function logUsage(usage, type) {
     model: MODEL,
     inputTokens: usage.input_tokens, // sólo la parte NO cacheada
     cacheWriteTokens: cacheWrite,
+    cacheWrite1hTokens: cacheWrite1h,
     cacheReadTokens: cacheRead,
     outputTokens: usage.output_tokens,
     costUSD: Math.round(costUSD * 1e6) / 1e6,
@@ -167,6 +171,9 @@ export async function generateBotResponse(userMessage, conversationHistory, cont
       max_tokens: 2048,
       system: systemContent,
       messages,
+      // Caché automático de la charla (5 min): las rondas de herramientas
+      // reenvían el mismo historial segundos después y lo leen del caché.
+      cache_control: { type: 'ephemeral' },
       ...(tools.length && { tools }),
     });
     logUsage(response.usage, round === 0 ? 'bot_reply' : 'bot_reply_tool');
@@ -255,7 +262,10 @@ Los items marcados con 🔥 son promociones, novedades o eventos que queremos im
   if (customerContext) dyn += `\n\n--- PERFIL DEL CONTACTO ---\n${customerContext}`;
   if (extraSystem) dyn += `\n\n${extraSystem}`;
 
-  const blocks = [{ type: 'text', text: prompt, cache_control: { type: 'ephemeral' } }];
+  // TTL de 1 h: con el tráfico de Selvaggio pasan más de 5 min entre mensajes
+  // y con el TTL por defecto el bloque (~16k tokens) se reescribía en 4 de cada
+  // 10 respuestas (nov 2026: US$34 de US$76 eran escrituras de caché).
+  const blocks = [{ type: 'text', text: prompt, cache_control: { type: 'ephemeral', ttl: '1h' } }];
   if (dyn.trim()) blocks.push({ type: 'text', text: dyn.trim() });
   return blocks;
 }
