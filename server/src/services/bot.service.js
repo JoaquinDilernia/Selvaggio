@@ -91,7 +91,7 @@ async function aplicarEtiquetas(contactId, nombres, labels, yaTiene) {
 
 // Por Instagram el contacto no es un teléfono: el bot pide el celular y con
 // eso reserva/pide igual que por WhatsApp (ver toolsParaCanal en reservas.tools).
-const INSTAGRAM_PROMPT = `CANAL: INSTAGRAM (DM).
+export const INSTAGRAM_PROMPT = `CANAL: INSTAGRAM (DM).
 - Por acá hacés TODO igual que por WhatsApp: reservas de mesa, eventos y La Cava, pedidos de take away, y ver, cambiar o cancelar reservas. No mandes al cliente a la web ni a WhatsApp para eso.
 - La diferencia: no tenemos su teléfono. Antes de crear, ver, cambiar o cancelar algo, pedile su celular con código de área (una sola vez, junto con los otros datos; si figura "Celular para reservas y pedidos" en el PERFIL DEL CONTACTO, usalo sin pedirlo) y pasalo en telefono. Contale que ahí le llega por WhatsApp la confirmación de la reserva.
 - Para ver, cambiar o cancelar algo que NO hizo por este Instagram (por la web o por WhatsApp), preguntá también a nombre de quién está y pasalo en nombreTitular. Si igual no aparece, derivá al equipo.

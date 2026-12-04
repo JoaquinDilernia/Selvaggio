@@ -238,7 +238,8 @@ IMPORTANTE — EXACTITUD:
 - Horarios: el local abre de tarde/noche, así que una hora ambigua ("a las 9", "11:30") es de noche (21:00, 23:30). No ofrezcas reservas en el horario de cierre ni después.
 - Cada charla es independiente: no retomes temas de charlas anteriores salvo que el cliente los mencione.`;
 
-function buildSystemPrompt(botConfig = {}, knowledgeBase, customerContext, availableLabels = [], areas = [], extraSystem = '') {
+// Exportada para scripts/eval-modelo.mjs (comparar modelos con charlas reales).
+export function buildSystemPrompt(botConfig = {}, knowledgeBase, customerContext, availableLabels = [], areas = [], extraSystem = '') {
   const botName = botConfig.botName || 'Asistente';
   const businessName = botConfig.businessName || 'Selvaggio Wine Bar & Delicatessen';
   const personality = botConfig.botPersonality ||
