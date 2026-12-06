@@ -5,8 +5,8 @@ import { vaCon, esVino, esBebida, cepaDeVino, tipoVino, colorCepa, etiquetaCepa 
 import Foto from './Foto.jsx';
 
 const VINOS = 'Vinos';
-// Orden pedido 2/12 (Picadas va primero). Cócteles ya no se ofrecen.
-const ORDEN = ['Platitos', 'Quesos', 'Charcutería', 'Conservas y acompañamientos', 'Vinos tintos', 'Vinos blancos', 'Vinos rosados', 'Cervezas y gaseosas', 'Postres'];
+// Orden por defecto (pedido 2/12) si el server todavía no manda las categorías del admin.
+const ORDEN_DEFAULT = ['Platitos', 'Quesos', 'Charcutería', 'Conservas y acompañamientos', 'Vinos tintos', 'Vinos blancos', 'Vinos rosados', 'Cervezas y gaseosas', 'Postres'];
 const FUERA = /^c[oó]cteles$/i;
 
 /**
@@ -15,8 +15,10 @@ const FUERA = /^c[oó]cteles$/i;
  * bebidas, lo que no tiene foto) en lista.
  */
 export default function Autoservicio({ catalogo, cantidad, cantidadPicada, onSumar, onPicada, onDetalle, cepasPedido }) {
+  // Categorías del admin (orden + vista). Las que empiezan con "Vino" van juntas en "Vinos".
+  const vistaDe = useMemo(() => new Map((catalogo.categorias || []).map((c) => [c.nombre, c.vista])), [catalogo]);
   const tabs = useMemo(() => {
-    const orden = ORDEN;
+    const orden = catalogo.categoriasSueltos?.length ? catalogo.categoriasSueltos : ORDEN_DEFAULT;
     const cats = [...new Set(catalogo.adicionales.filter((a) => !FUERA.test(a.categoria)).map((a) => (esVino(a.categoria) ? VINOS : a.categoria)))]
       .sort((x, y) => {
         const ix = x === VINOS ? orden.findIndex(esVino) : orden.indexOf(x);
@@ -36,7 +38,7 @@ export default function Autoservicio({ catalogo, cantidad, cantidadPicada, onSum
 
   const productos = catalogo.adicionales.filter((a) => (actual === VINOS ? esVino(a.categoria) : a.categoria === actual));
   // Comida en grilla de fotos 4:5 (sin foto: fondo oscuro con el nombre); bebidas en lista.
-  const enGrilla = actual !== VINOS && !esBebida(actual);
+  const enGrilla = actual !== VINOS && (vistaDe.has(actual) ? vistaDe.get(actual) === 'grilla' : !esBebida(actual));
 
   return (
     <section className="ta-sec-block ta-auto" id="autoservicio" aria-labelledby="ta-auto-h">
@@ -71,6 +73,7 @@ export default function Autoservicio({ catalogo, cantidad, cantidadPicada, onSum
                 <li key={a.id} className={`ta-card${a.sinStock ? ' ta-card--sin' : ''}`}>
                   <button type="button" className="ta-card__abrir" onClick={() => onDetalle(a)} aria-label={`Ver ${a.nombre}`}>
                     <span className="ta-card__ph"><Foto src={a.imagen} nombre={a.nombre} />{a.sinStock && <span className="ta-agotado">Sin stock</span>}</span>
+                    {a.etiqueta && <span className="ta-etq">{a.etiqueta}</span>}
                     <b className="ta-card__n">{a.nombre}</b>
                     {a.presentacion && <span className="ta-va ta-va--p">{a.presentacion}</span>}
                     {c && <span className="ta-va">✦ {etiquetaCepa(c)}</span>}
@@ -97,6 +100,7 @@ export default function Autoservicio({ catalogo, cantidad, cantidadPicada, onSum
                     {conDetalle
                       ? <button type="button" className="ta-w__nm ta-w__nm--btn" onClick={() => onDetalle(a)}>{a.nombre}</button>
                       : <span className="ta-w__nm">{a.nombre}</span>}
+                    {a.etiqueta && <span className="ta-etq ta-etq--l">{a.etiqueta}</span>}
                     {c && <span className="ta-va">✦ Va con {etiquetaCepa(c)}</span>}
                   </span>
                   <span className="ta-precio ta-precio--s">{pesos(a.precio)}</span>
@@ -141,8 +145,9 @@ function Vinos({ vinos, cantidad, onSumar, cepasPedido }) {
             <li key={v.id} className="ta-w">
               <span className="ta-w__bt" style={{ background: colorCepa(c && c !== 'Blend' ? c : tipoVino(v.categoria).replace(/s$/, '')) }} aria-hidden="true" />
               <span className="ta-w__n">
-                <span className="ta-w__k">{[tipoVino(v.categoria).replace(/s$/, ''), c && c !== 'Rosé' ? c : null].filter(Boolean).join(' · ')}</span>
+                <span className="ta-w__k">{[tipoVino(v.categoria).replace(/s$/, ''), c && c !== 'Rosé' ? c : null, v.bodega || null].filter(Boolean).join(' · ')}</span>
                 <span className="ta-w__nm">{v.nombre}</span>
+                {v.etiqueta && <span className="ta-etq ta-etq--l">{v.etiqueta}</span>}
                 {rec && <span className="ta-va">✦ Recomendado para tu pedido</span>}
               </span>
               <span className="ta-precio ta-precio--s">{pesos(v.precio)}</span>
@@ -178,7 +183,7 @@ function PicadaCard({ familia, cantidadPicada, onPicada }) {
         {incluye && <p className="ta-k ta-story__inc">Incluye {incluye}</p>}
         {p.descripcion && <p className="ta-story__d">{p.descripcion}</p>}
         <div className="ta-row">
-          <span className="ta-precio">{pesos(p.precio)}</span>
+          <span className="ta-precio">{pesos(p.precio)}{p.etiqueta && <span className="ta-etq ta-story__etq">{p.etiqueta}</span>}</span>
           {p.sinStock
             ? <span className="ta-agotado ta-agotado--l">Sin stock</span>
             : <button type="button" className={`ta-plus${n ? ' on' : ''}`} aria-label={`Armar ${familia.nombre} para ${vars[i].personas}${n ? ` (llevás ${n})` : ''}`} onClick={() => onPicada(p)}>{n ? `×${n}` : '+'}</button>}

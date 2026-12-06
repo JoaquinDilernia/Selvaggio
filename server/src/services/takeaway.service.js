@@ -3,6 +3,7 @@ import { getDb } from './firebase.service.js';
 import { ahoraAR, isLive } from './reservas.service.js';
 import { toWaContactId } from './phone.js';
 import { colEscritura } from './testWrites.js';
+import { CATEGORIAS_DEFAULT, DOC_CATEGORIAS, categoriaDe, normalizarCategorias, reglasCategorias } from './twCategorias.js';
 
 // Checkout de Take Away del lado del servidor. Hoy la landing calcula precios,
 // descuentos y valida el cupón en el navegador y escribe el pedido directo en
@@ -34,19 +35,13 @@ export const METODOS_PAGO = ['efectivo', 'transferencia', 'tarjeta'];
 // cliente suma a su gusto, como en la heladera del local. Viven en
 // selvaggio_tw_autoservicio y se suman al mapa de "adicionales" (que ya
 // entendían el checkout, la cocina y el bot). Sin precio cargado no se ofrecen.
-// Orden de la web (pedido 2/12): Picadas · Platitos · Quesos · Charcutería ·
-// Conservas y acompañamientos · Vinos · Cervezas y gaseosas · Postres. Sin cócteles.
-export const CATEGORIAS_SUELTOS = ['Platitos', 'Quesos', 'Charcutería', 'Conservas y acompañamientos', 'Vinos tintos', 'Vinos blancos', 'Vinos rosados', 'Cervezas y gaseosas', 'Postres', 'Otros'];
-// Nombres viejos que ya hay cargados.
-const ALIAS_CATEGORIA = { Fiambres: 'Charcutería', Conservas: 'Conservas y acompañamientos' };
-export const categoriaDe = (a) => ALIAS_CATEGORIA[a?.categoria] || a?.categoria || 'Otros';
-// Categorías que ya no se ofrecen (los productos quedan cargados, pero no se venden).
-const CATEGORIAS_FUERA = new Set(['Cócteles']);
-// Se muestra: activo, con precio y de una categoría que se ofrece. Sin stock se muestra pero no se vende.
-export const seMuestra = (a) => !!a && a.activo !== false && Number(a.precio) > 0 && !CATEGORIAS_FUERA.has(categoriaDe(a));
-export const seVende = (a) => seMuestra(a) && a.disponible !== false;
-const ordenCategoria = (c) => { const i = CATEGORIAS_SUELTOS.indexOf(ALIAS_CATEGORIA[c] || c); return i === -1 ? CATEGORIAS_SUELTOS.length : i; };
-export const ordenSueltos = (a, b) => (ordenCategoria(a.categoria) - ordenCategoria(b.categoria)) || ((a.orden || 0) - (b.orden || 0)) || String(a.nombre).localeCompare(String(b.nombre));
+// Categorías editables desde el admin (twCategorias.js). Sin config: las de siempre.
+export const CATEGORIAS_SUELTOS = CATEGORIAS_DEFAULT.map(c => c.nombre);
+export { categoriaDe };
+const REGLAS_DEFAULT = reglasCategorias();
+export const seMuestra = (a, reglas = REGLAS_DEFAULT) => reglas.seMuestra(a);
+export const seVende = (a, reglas = REGLAS_DEFAULT) => reglas.seVende(a);
+export const ordenSueltos = REGLAS_DEFAULT.ordenSueltos;
 export const DESCUENTO_EFECTIVO = 0.10;
 const MAX_UNIDADES = 50;
 
@@ -140,7 +135,7 @@ export function validarRetiro(config, fechaRetiro, horaRetiro, { now = new Date(
  * @param {Array} itemsCliente [{ picadaId, cantidad, selecciones: { [seccionId]: [ingredienteId] } }
  *                             | { adicionalId, cantidad }]
  */
-export function armarItems(itemsCliente, { picadas, adicionales, ingredientes }) {
+export function armarItems(itemsCliente, { picadas, adicionales, ingredientes, reglas = REGLAS_DEFAULT }) {
   if (!Array.isArray(itemsCliente) || itemsCliente.length === 0) throw err(400, 'El carrito está vacío');
   if (itemsCliente.length > 30) throw err(400, 'Demasiados ítems en el pedido');
 
@@ -150,7 +145,7 @@ export function armarItems(itemsCliente, { picadas, adicionales, ingredientes })
 
     if (it.adicionalId) {
       const a = adicionales.get(it.adicionalId);
-      if (!seVende(a)) throw err(409, `${a?.nombre ? `"${a.nombre}"` : 'Un producto del carrito'} ya no está disponible`);
+      if (!reglas.seVende(a)) throw err(409, `${a?.nombre ? `"${a.nombre}"` : 'Un producto del carrito'} ya no está disponible`);
       const precio = Number(a.precio);
       return {
         cartId: `adic-${it.adicionalId}`, adicionalId: it.adicionalId, tipo: 'adicional',
@@ -183,15 +178,17 @@ export function armarItems(itemsCliente, { picadas, adicionales, ingredientes })
 // ── Lecturas ─────────────────────────────────────────────────────────────
 
 async function cargarCatalogo(db) {
-  const [pic, ing, adi, auto, cfg] = await Promise.all([
+  const [pic, ing, adi, auto, cfg, cats] = await Promise.all([
     db.collection(COL.picadas).get(),
     db.collection(COL.ingredientes).get(),
     db.collection(COL.adicionales).get(),
     db.collection(COL.autoservicio).get(),
     db.collection(COL.config).doc('takeaway_config').get(),
+    db.collection(COL.config).doc(DOC_CATEGORIAS).get(),
   ]);
+  const categorias = normalizarCategorias(cats.exists ? cats.data() : null);
   const toMap = (snap) => new Map(snap.docs.map(d => [d.id, { id: d.id, ...d.data() }]));
-  return { picadas: toMap(pic), ingredientes: toMap(ing), adicionales: new Map([...toMap(adi), ...toMap(auto)]), config: cfg.exists ? cfg.data() : { activo: false } };
+  return { picadas: toMap(pic), ingredientes: toMap(ing), adicionales: new Map([...toMap(adi), ...toMap(auto)]), config: cfg.exists ? cfg.data() : { activo: false }, categorias, reglas: reglasCategorias(categorias) };
 }
 
 async function usosCliente(db, cuponId, email, tx = null) {
@@ -334,7 +331,7 @@ async function upsertClientePedido(db, d) {
 
 /** Catálogo público para la web: picadas con secciones/opciones, adicionales y reglas de retiro/envío. */
 export async function catalogoPublico() {
-  const { picadas, ingredientes, adicionales, config } = await cargarCatalogo(getDb());
+  const { picadas, ingredientes, adicionales, config, categorias, reglas } = await cargarCatalogo(getDb());
   const orden = (a, b) => (a.orden || 0) - (b.orden || 0);
   return {
     activo: config.activo !== false,
@@ -347,19 +344,22 @@ export async function catalogoPublico() {
     picadas: [...picadas.values()].filter(p => p.disponible !== false).sort(orden).map(p => ({
       id: p.id, nombre: p.nombre, precio: p.precio, descripcion: p.descripcion || '', imagen: p.imagen || null,
       presentacion: p.presentacion || '', alergenos: p.alergenos || '', maridaje: p.maridaje || '', sinStock: !!p.sinStock,
+      etiqueta: p.etiqueta || '',
       secciones: (p.secciones || []).map(s => ({
         id: s.id, nombre: s.nombre, limite: s.limite ?? null, opcional: !!s.opcional,
         opciones: (s.ingredienteIds || []).filter(id => ingredientes.has(id) && ingredientes.get(id).disponible !== false)
           .map(id => ({ id, nombre: ingredientes.get(id).nombre })),
       })),
     })),
-    adicionales: [...adicionales.values()].filter(seMuestra).sort(ordenSueltos).map(a => ({
+    adicionales: [...adicionales.values()].filter(reglas.seMuestra).sort(reglas.ordenSueltos).map(a => ({
       id: a.id, nombre: a.nombre, precio: Number(a.precio), categoria: categoriaDe(a),
       descripcion: a.descripcion || '', ingredientes: a.ingredientes || '', alergenos: a.alergenos || '',
       presentacion: a.presentacion || '', maridaje: a.maridaje || '', imagen: a.imagen || null,
-      sinStock: a.disponible === false,
+      sinStock: a.disponible === false, etiqueta: a.etiqueta || '', bodega: a.bodega || '', cepa: a.cepa || '',
     })),
-    categoriasSueltos: CATEGORIAS_SUELTOS,
+    // Solo las visibles, en el orden del admin.
+    categoriasSueltos: categorias.filter(c => c.visible).map(c => c.nombre),
+    categorias: categorias.filter(c => c.visible).map(c => ({ nombre: c.nombre, vista: c.vista })),
   };
 }
 
@@ -369,7 +369,7 @@ const NOMBRES_DIA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'vier
 
 /** Menú compacto (ids + nombres + precios) para que Claude arme el pedido. */
 export async function menuTakeaway() {
-  const { picadas, ingredientes, adicionales, config } = await cargarCatalogo(getDb());
+  const { picadas, ingredientes, adicionales, config, reglas } = await cargarCatalogo(getDb());
   const orden = (a, b) => (a.orden || 0) - (b.orden || 0);
   return {
     activo: config.activo !== false,
@@ -378,18 +378,21 @@ export async function menuTakeaway() {
     envioGratisA: config.zonasEnvio || [],
     mediosDePago: ['efectivo (10% de descuento)', 'transferencia', 'tarjeta'],
     picadas: [...picadas.values()].filter(p => p.disponible !== false && !p.sinStock).sort(orden).map(p => ({
-      id: p.id, nombre: p.nombre, precio: p.precio, descripcion: p.descripcion || undefined,
+      id: p.id, nombre: p.nombre, precio: p.precio, descripcion: p.descripcion || undefined, etiqueta: p.etiqueta || undefined,
       secciones: (p.secciones || []).map(s => ({
         id: s.id, nombre: s.nombre, elegirHasta: s.limite, obligatoria: !s.opcional,
         opciones: (s.ingredienteIds || []).filter(id => ingredientes.has(id)).map(id => ({ id, nombre: ingredientes.get(id).nombre })),
       })),
     })),
     // Autoservicio: se piden con { adicionalId, cantidad }.
-    autoservicio: [...adicionales.values()].filter(seVende).sort(ordenSueltos).map(a => ({
+    autoservicio: [...adicionales.values()].filter(reglas.seVende).sort(reglas.ordenSueltos).map(a => ({
       adicionalId: a.id, categoria: categoriaDe(a), nombre: a.nombre, precio: Number(a.precio),
       ...(a.descripcion && { descripcion: a.descripcion }),
       ...(a.alergenos && a.alergenos !== 'Ninguno conocido' && { alergenos: a.alergenos }),
       ...(a.maridaje && { maridaje: a.maridaje }),
+      ...(a.bodega && { bodega: a.bodega }),
+      ...(a.cepa && { cepa: a.cepa }),
+      ...(a.etiqueta && { etiqueta: a.etiqueta }),
     })),
   };
 }

@@ -1,11 +1,10 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import {
   collection, getDocs, addDoc, deleteDoc, doc, getDoc, setDoc, updateDoc, serverTimestamp
 } from 'firebase/firestore';
-import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
-import { METADATA_CACHE } from '../utils/subirArchivos';
-import RecorteFoto from './RecorteFoto.jsx';
-import { db, storage } from '../firebase/config';
+import { Toast, CampoFoto, CampoDescripcion, CamposAclaraciones, CampoEtiqueta } from './twComunes.jsx';
+import AutoservicioTW from './AutoservicioTW.jsx';
+import { db } from '../firebase/config';
 import './AdminTakeAway.css';
 
 const ESTADO_LABEL = {
@@ -20,14 +19,6 @@ const ESTADO_NEXT = {
 const PAGO_LABEL = { efectivo: 'Efectivo', transferencia: 'Transferencia', tarjeta: 'Tarjeta' };
 const fmt = n => new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(n || 0);
 
-function Toast({ message, type, onClose }) {
-  useEffect(() => { const t = setTimeout(onClose, 3000); return () => clearTimeout(t); }, [onClose]);
-  return (
-    <div className={`atw__toast atw__toast--${type}`} onClick={onClose}>
-      <span>{type === 'success' ? '✓' : '✕'}</span><span>{message}</span>
-    </div>
-  );
-}
 
 /* ══════════════════════════════════
    PEDIDOS
@@ -537,8 +528,6 @@ function SeccionEditor({ seccion, onChange, onDelete, ingredientes }) {
 // cada una con su precio. Por dentro cada variante sigue siendo un documento
 // ("… para 4 personas"), que es lo que entienden el checkout, la cocina y el bot.
 const RE_PERSONAS = /\s*para\s+(\d+)\s+personas?/i;
-const DESC_MAX = 140;
-const CEPAS_VA_CON = ['Malbec', 'Cabernet Sauvignon', 'Cabernet Franc', 'Pinot Noir', 'Syrah', 'Merlot', 'Bonarda', 'Tannat', 'Chardonnay', 'Sauvignon Blanc', 'Torrontés', 'Rosé', 'Espumante', 'Vino blanco', 'Vino tinto'];
 
 const baseDe = (nombre) => String(nombre || '').replace(RE_PERSONAS, '').trim();
 const personasDe = (nombre) => { const m = String(nombre || '').match(RE_PERSONAS); return m ? Number(m[1]) : null; };
@@ -557,14 +546,14 @@ function familiasDe(picadas) {
     f.variantes.sort((a, b) => (a.personas ?? 0) - (b.personas ?? 0));
     const v0 = f.variantes[0];
     return {
-      ...f, orden: Math.min(...f.variantes.map(v => v.orden || 0)), imagen: v0.imagen || '', descripcion: v0.descripcion || '',
+      ...f, orden: Math.min(...f.variantes.map(v => v.orden || 0)), imagen: v0.imagen || '', descripcion: v0.descripcion || '', etiqueta: v0.etiqueta || '',
       activa: f.variantes.some(v => v.disponible !== false), sinStock: f.variantes.every(v => v.sinStock),
     };
   }).sort((a, b) => a.orden - b.orden || a.base.localeCompare(b.base));
 }
 
 const FAMILIA_EMPTY = {
-  base: '', descripcion: '', presentacion: '', alergenos: '', maridaje: '', imagen: '', orden: 0, disponible: true, sinStock: false,
+  base: '', descripcion: '', presentacion: '', alergenos: '', maridaje: '', etiqueta: '', imagen: '', orden: 0, disponible: true, sinStock: false,
   variantes: [{ id: null, personas: 2, precio: '', secciones: [] }, { id: null, personas: 4, precio: '', secciones: [] }],
 };
 
@@ -572,90 +561,6 @@ const crearSeccion = () => ({
   id: Date.now().toString() + Math.random().toString(36).slice(2),
   nombre: '', limite: 1, opcional: false, ingredienteIds: [],
 });
-
-/** Sube una foto ya recortada a Storage. */
-function subirFotoTW(file, onProgreso) {
-  return new Promise((ok, mal) => {
-    const storageRef = ref(storage, `selvaggio/tw_picadas/${Date.now()}_${file.name}`);
-    const task = uploadBytesResumable(storageRef, file, METADATA_CACHE);
-    task.on('state_changed',
-      snap => onProgreso(Math.round(snap.bytesTransferred / snap.totalBytes * 100)),
-      mal,
-      async () => ok(await getDownloadURL(task.snapshot.ref)));
-  });
-}
-
-/** Campo de foto: elegir → recortar 4:5 → subir. */
-function CampoFoto({ imagen, onImagen, onSubiendo, onError }) {
-  const [recortar, setRecortar] = useState(null);
-  const [progreso, setProgreso] = useState(null);
-  const input = useRef(null);
-  async function listo(file) {
-    setRecortar(null);
-    setProgreso(0); onSubiendo(true);
-    try { onImagen(await subirFotoTW(file, setProgreso)); }
-    catch { onError('Error al subir la foto'); }
-    finally { setProgreso(null); onSubiendo(false); }
-  }
-  return (
-    <div className="atw__foto">
-      <div className="atw__foto-prev">
-        {imagen ? <img src={imagen} alt="" /> : <span className="atw__foto-sin">Sin foto: se muestra fondo oscuro con el nombre</span>}
-      </div>
-      <div className="atw__foto-acc">
-        <p className="atw__foto-hint">Vertical 4:5 · mínimo 1080 × 1350 px. Al elegirla, la recortás y se comprime sola.</p>
-        {progreso !== null ? (
-          <div className="atw__upload-bar">
-            <div className="atw__upload-bar__fill" style={{ width: `${progreso}%` }} />
-            <span className="atw__upload-bar__label">{progreso}%</span>
-          </div>
-        ) : (
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <button type="button" className="atw__img-pick" onClick={() => input.current?.click()}>{imagen ? '↻ Cambiar foto' : '↑ Subir foto'}</button>
-            {imagen && <button type="button" className="atw__ing-del" onClick={() => onImagen('')}>Quitar foto</button>}
-          </div>
-        )}
-        <input ref={input} type="file" accept="image/*" style={{ display: 'none' }}
-          onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setRecortar(f); }} />
-      </div>
-      {recortar && <RecorteFoto file={recortar} onListo={listo} onCancelar={() => setRecortar(null)} />}
-    </div>
-  );
-}
-
-/** Descripción corta (1-2 líneas) con contador. */
-function CampoDescripcion({ value, onChange }) {
-  return (
-    <div className="atw__form-group" style={{ gridColumn: '1/-1' }}>
-      <label>Descripción corta <span className="atw__cont">{value.length}/{DESC_MAX}</span></label>
-      <textarea rows={2} maxLength={DESC_MAX} value={value} onChange={e => onChange(e.target.value)} placeholder="1 o 2 líneas: lo que ve el cliente en la tarjeta" />
-    </div>
-  );
-}
-
-/** Aclaraciones: presentación/peso, alérgenos y con qué vino va. */
-function CamposAclaraciones({ form, set }) {
-  return (
-    <>
-      <p className="atw__sub">Aclaraciones</p>
-      <div className="atw__form-row atw__form-row--3">
-        <div className="atw__form-group">
-          <label>Presentación / peso</label>
-          <input type="text" value={form.presentacion} onChange={set('presentacion')} placeholder="Ej: 200 g · frasco 250 ml" />
-        </div>
-        <div className="atw__form-group">
-          <label>Alérgenos</label>
-          <input type="text" value={form.alergenos} onChange={set('alergenos')} placeholder="Ej: Lácteos, Gluten (o Ninguno conocido)" />
-        </div>
-        <div className="atw__form-group">
-          <label>Va con (cepa)</label>
-          <input type="text" list="atw-cepas" value={form.maridaje} onChange={set('maridaje')} placeholder="Ej: Malbec" />
-          <datalist id="atw-cepas">{CEPAS_VA_CON.map(c => <option key={c} value={c} />)}</datalist>
-        </div>
-      </div>
-    </>
-  );
-}
 
 function PicadasTW() {
   const [picadas, setPicadas] = useState([]);
@@ -699,7 +604,7 @@ function PicadasTW() {
     const v0 = f.variantes[0];
     setForm({
       base: f.base, descripcion: v0.descripcion || '', presentacion: v0.presentacion || '', alergenos: v0.alergenos || '',
-      maridaje: v0.maridaje || '', imagen: v0.imagen || '', orden: v0.orden || 0,
+      maridaje: v0.maridaje || '', etiqueta: v0.etiqueta || '', imagen: v0.imagen || '', orden: v0.orden || 0,
       disponible: f.activa, sinStock: f.sinStock,
       variantes: f.variantes.map(v => ({ id: v.id, personas: v.personas ?? '', precio: v.precio ?? '', secciones: v.secciones || [] })),
     });
@@ -743,7 +648,7 @@ function PicadasTW() {
     try {
       const comun = {
         descripcion: form.descripcion.trim(), presentacion: form.presentacion.trim(), alergenos: form.alergenos.trim(),
-        maridaje: form.maridaje.trim(), imagen: form.imagen || '', orden: parseInt(form.orden) || 0,
+        maridaje: form.maridaje.trim(), etiqueta: form.etiqueta.trim(), imagen: form.imagen || '', orden: parseInt(form.orden) || 0,
         disponible: form.disponible, sinStock: form.sinStock,
       };
       for (const v of form.variantes) {
@@ -818,6 +723,7 @@ function PicadasTW() {
               <CampoDescripcion value={form.descripcion} onChange={v => setForm(p => ({ ...p, descripcion: v }))} />
             </div>
             <CamposAclaraciones form={form} set={set} />
+            <CampoEtiqueta value={form.etiqueta} onChange={set('etiqueta')} />
 
             <p className="atw__sub">Foto</p>
             <CampoFoto imagen={form.imagen} onImagen={url => setForm(p => ({ ...p, imagen: url }))} onSubiendo={setSubiendo} onError={m => setToast({ message: m, type: 'error' })} />
@@ -883,6 +789,7 @@ function PicadasTW() {
                     {f.base}
                     <span className={f.activa ? 'atw__prod-badge--on' : 'atw__prod-badge--off'}>{f.activa ? 'Activa' : 'Inactiva'}</span>
                     {f.sinStock && <span className="atw__prod-badge--off">Sin stock</span>}
+                    {f.etiqueta && <span className="atw__etiqueta">{f.etiqueta}</span>}
                   </p>
                   {f.descripcion && <p className="atw__prod-card__desc">{f.descripcion}</p>}
                   <div className="atw__picada-secs">
@@ -1045,234 +952,6 @@ function AdicionalestTW() {
             ))}
           </div>
         )}
-      {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
-    </div>
-  );
-}
-
-const COL_AUTO = 'selvaggio_tw_autoservicio';
-// Autoservicio: productos sueltos que el cliente suma a su gusto (como en la
-// heladera del local). Usan la colección de "adicionales" que ya entienden el
-// checkout, la cocina y el bot. Sin precio no se muestran en la web ni el bot.
-// Orden de la web (pedido 2/12). Las picadas van aparte, primero. Sin cócteles.
-const CATEGORIAS_SUELTOS = ['Platitos', 'Quesos', 'Charcutería', 'Conservas y acompañamientos', 'Vinos tintos', 'Vinos blancos', 'Vinos rosados', 'Cervezas y gaseosas', 'Postres', 'Otros'];
-const ALIAS_CATEGORIA = { Fiambres: 'Charcutería', Conservas: 'Conservas y acompañamientos' };
-const CATEGORIAS_FUERA = ['Cócteles'];
-const categoriaDe = (a) => ALIAS_CATEGORIA[a.categoria] || a.categoria || 'Otros';
-const AUTO_EMPTY = {
-  nombre: '', categoria: 'Platitos', descripcion: '', presentacion: '', alergenos: '', maridaje: '',
-  precio: '', imagen: '', activo: true, sinStock: false,
-};
-const tienePrecio = (a) => Number(a.precio) > 0;
-
-function AutoservicioTW() {
-  const [adicionales, setAdicionales] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [mostrarForm, setMostrarForm] = useState(false);
-  const [editandoId, setEditandoId] = useState(null);
-  const [form, setForm] = useState(AUTO_EMPTY);
-  const [guardando, setGuardando] = useState(false);
-  const [subiendo, setSubiendo] = useState(false);
-  const [toast, setToast] = useState(null);
-  const [filtro, setFiltro] = useState('todas');
-  const [precios, setPrecios] = useState({}); // edición rápida de precio en la lista
-
-  useEffect(() => { fetchAdicionales(); }, []);
-
-  const fetchAdicionales = async () => {
-    setLoading(true);
-    try {
-      const snap = await getDocs(collection(db, COL_AUTO));
-      setAdicionales(snap.docs.map(d => ({ id: d.id, ...d.data() }))
-        .sort((a, b) => (a.orden || 0) - (b.orden || 0) || (a.nombre || '').localeCompare(b.nombre || '')));
-    } catch {}
-    finally { setLoading(false); }
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!form.nombre.trim()) { setToast({ message: 'El nombre es obligatorio', type: 'error' }); return; }
-    if (form.precio !== '' && (isNaN(Number(form.precio)) || Number(form.precio) < 0)) { setToast({ message: 'Ingresá un precio válido', type: 'error' }); return; }
-    if (subiendo) { setToast({ message: 'Esperá que termine de subir la foto', type: 'error' }); return; }
-    setGuardando(true);
-    try {
-      const data = {
-        nombre: form.nombre.trim(), categoria: form.categoria, descripcion: form.descripcion.trim(),
-        presentacion: form.presentacion.trim(), alergenos: form.alergenos.trim(), maridaje: form.maridaje.trim(),
-        precio: form.precio === '' ? null : Number(form.precio), imagen: form.imagen || '',
-        activo: form.activo, disponible: !form.sinStock,
-      };
-      if (editandoId) {
-        await updateDoc(doc(db, COL_AUTO, editandoId), { ...data, updatedAt: serverTimestamp() });
-        setToast({ message: 'Producto actualizado', type: 'success' });
-      } else {
-        await addDoc(collection(db, COL_AUTO), { ...data, orden: adicionales.length, createdAt: serverTimestamp() });
-        setToast({ message: 'Producto creado', type: 'success' });
-      }
-      setForm(AUTO_EMPTY); setEditandoId(null); setMostrarForm(false);
-      fetchAdicionales();
-    } catch { setToast({ message: 'Error al guardar', type: 'error' }); }
-    finally { setGuardando(false); }
-  };
-
-  const startEdit = (adic) => {
-    const cat = categoriaDe(adic);
-    setForm({
-      ...AUTO_EMPTY,
-      nombre: adic.nombre || '', categoria: CATEGORIAS_SUELTOS.includes(cat) ? cat : 'Otros', descripcion: adic.descripcion || '',
-      presentacion: adic.presentacion || '', alergenos: adic.alergenos || '', maridaje: adic.maridaje || '',
-      precio: tienePrecio(adic) ? String(adic.precio) : '', imagen: adic.imagen || '',
-      activo: adic.activo !== false, sinStock: adic.disponible === false,
-    });
-    setEditandoId(adic.id); setMostrarForm(true);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const cambiar = async (adic, campos) => {
-    try {
-      await updateDoc(doc(db, COL_AUTO, adic.id), { ...campos, updatedAt: serverTimestamp() });
-      setAdicionales(l => l.map(x => x.id === adic.id ? { ...x, ...campos } : x));
-    } catch { setToast({ message: 'Error al guardar', type: 'error' }); }
-  };
-
-  const guardarPrecio = async (adic) => {
-    const v = precios[adic.id];
-    if (v === undefined) return;
-    const n = v === '' ? null : Number(v);
-    if (n !== null && (isNaN(n) || n < 0)) { setToast({ message: 'Precio inválido', type: 'error' }); return; }
-    try {
-      await updateDoc(doc(db, COL_AUTO, adic.id), { precio: n, updatedAt: serverTimestamp() });
-      setAdicionales(l => l.map(x => x.id === adic.id ? { ...x, precio: n } : x));
-      setPrecios(p => { const c = { ...p }; delete c[adic.id]; return c; });
-      setToast({ message: `Precio de «${adic.nombre}» guardado`, type: 'success' });
-    } catch { setToast({ message: 'Error al guardar el precio', type: 'error' }); }
-  };
-
-  const eliminar = async (id, nombre) => {
-    if (!confirm(`¿Eliminar «${nombre}»?`)) return;
-    try {
-      await deleteDoc(doc(db, COL_AUTO, id));
-      setToast({ message: 'Producto eliminado', type: 'success' });
-      fetchAdicionales();
-    } catch { setToast({ message: 'Error al eliminar', type: 'error' }); }
-  };
-
-  const sinPrecio = adicionales.filter(a => !tienePrecio(a)).length;
-  const visibles = adicionales.filter(a => filtro === 'todas' || (filtro === 'sinprecio' ? !tienePrecio(a) : categoriaDe(a) === filtro));
-  const grupos = CATEGORIAS_SUELTOS
-    .concat([...new Set(visibles.map(categoriaDe))].filter(c => !CATEGORIAS_SUELTOS.includes(c)))
-    .map(c => [c, visibles.filter(a => categoriaDe(a) === c)])
-    .filter(([, l]) => l.length);
-  const set = (k) => (e) => setForm(p => ({ ...p, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
-  const filtros = [...CATEGORIAS_SUELTOS, ...CATEGORIAS_FUERA].filter(c => adicionales.some(a => categoriaDe(a) === c));
-
-  return (
-    <div>
-      <div className="atw__prod-header">
-        <h3 className="atw__prod-title">Autoservicio ({adicionales.length})</h3>
-        {!mostrarForm && <button className="atw__add-btn" onClick={() => { setForm(AUTO_EMPTY); setEditandoId(null); setMostrarForm(true); }}>+ Nuevo producto</button>}
-      </div>
-      <p style={{ fontSize: 13, color: '#8a7e76', marginBottom: 12, marginTop: -4 }}>
-        Productos sueltos para armar el take away a gusto, como en la heladera del local. En la web van en este orden:
-        Picadas · Platitos · Quesos · Charcutería · Conservas y acompañamientos · Vinos · Cervezas y gaseosas · Postres.
-        <strong> Sin precio no se muestran.</strong> «Sin stock» se ve en la web pero no se puede pedir.
-      </p>
-      {sinPrecio > 0 && (
-        <p style={{ fontSize: 13, background: '#fff7e6', border: '1px solid #f0d9a8', color: '#7a5a12', padding: '8px 12px', borderRadius: 6, marginBottom: 12 }}>
-          {sinPrecio} producto{sinPrecio === 1 ? '' : 's'} sin precio: no aparecen hasta que les cargues uno.{' '}
-          <button type="button" className="atw__ing-edit" onClick={() => setFiltro('sinprecio')}>Ver cuáles</button>
-        </p>
-      )}
-
-      {mostrarForm && (
-        <div className="atw__form" style={{ marginBottom: 20 }}>
-          <p className="atw__form-title">{editandoId ? 'Editar producto' : 'Nuevo producto'}</p>
-          <form onSubmit={handleSubmit}>
-            <div className="atw__form-row atw__form-row--3">
-              <div className="atw__form-group">
-                <label>Nombre *</label>
-                <input type="text" value={form.nombre} onChange={set('nombre')} required placeholder="Ej: Queso Azul, Honey, Malbec…" />
-              </div>
-              <div className="atw__form-group">
-                <label>Categoría</label>
-                <select value={form.categoria} onChange={set('categoria')}>
-                  {CATEGORIAS_SUELTOS.map(c => <option key={c} value={c}>{c}</option>)}
-                </select>
-              </div>
-              <div className="atw__form-group">
-                <label>Precio</label>
-                <input type="number" min={0} value={form.precio} onChange={set('precio')} placeholder="Sin precio = no se muestra" />
-              </div>
-            </div>
-            <div className="atw__form-row">
-              <CampoDescripcion value={form.descripcion} onChange={v => setForm(p => ({ ...p, descripcion: v }))} />
-            </div>
-            <CamposAclaraciones form={form} set={set} />
-            <p className="atw__sub">Foto</p>
-            <CampoFoto imagen={form.imagen} onImagen={url => setForm(p => ({ ...p, imagen: url }))} onSubiendo={setSubiendo} onError={m => setToast({ message: m, type: 'error' })} />
-            <div className="atw__estado">
-              <label className="atw__toggle-wrap"><input type="checkbox" checked={form.activo} onChange={set('activo')} /> Activo (se muestra)</label>
-              <label className="atw__toggle-wrap"><input type="checkbox" checked={form.sinStock} onChange={set('sinStock')} /> Sin stock</label>
-            </div>
-            <div className="atw__form-actions">
-              <button type="submit" className="atw__form-submit" disabled={guardando || subiendo}>
-                {subiendo ? 'Subiendo foto…' : guardando ? 'Guardando…' : editandoId ? 'Actualizar' : 'Crear'}
-              </button>
-              <button type="button" className="atw__form-cancel" onClick={() => { setForm(AUTO_EMPTY); setEditandoId(null); setMostrarForm(false); }}>Cancelar</button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 14 }}>
-        {[['todas', 'Todas'], ...filtros.map(c => [c, c]), ...(sinPrecio ? [['sinprecio', `Sin precio (${sinPrecio})`]] : [])].map(([id, label]) => (
-          <button key={id} type="button" className={`atw__filter-btn${filtro === id ? ' atw__filter-btn--on' : ''}`} onClick={() => setFiltro(id)}>{label}</button>
-        ))}
-      </div>
-
-      {loading ? <p className="atw__loading">Cargando…</p>
-        : adicionales.length === 0 ? (
-          <p className="atw__empty">No hay productos. Creá el primero para que los clientes puedan sumarlo al pedido.</p>
-        ) : grupos.map(([cat, lista]) => (
-          <div key={cat} style={{ marginBottom: 18 }}>
-            <h4 style={{ margin: '0 0 8px', fontSize: 14, textTransform: 'uppercase', letterSpacing: '.06em', color: '#7c3f2f' }}>
-              {cat} ({lista.length}){CATEGORIAS_FUERA.includes(cat) && <span style={{ textTransform: 'none', letterSpacing: 0, color: '#c62828', fontWeight: 400 }}> · ya no se muestran en la web (editalos para pasarlos a otra categoría)</span>}
-            </h4>
-            <div className="atw__ings-list">
-              {lista.map(adic => (
-                <div key={adic.id} className={`atw__ing-row${adic.activo === false ? ' atw__ing-row--off' : ''}`} style={{ alignItems: 'center', gap: 10 }}>
-                  {adic.imagen
-                    ? <img src={adic.imagen} alt="" style={{ width: 36, height: 45, objectFit: 'cover', borderRadius: 4, flex: 'none' }} />
-                    : <span style={{ width: 36, height: 45, borderRadius: 4, background: '#1a1416', flex: 'none', display: 'grid', placeItems: 'center', fontSize: 9, color: '#e8dccd', textAlign: 'center', lineHeight: 1.1, padding: 2, overflow: 'hidden' }}>{adic.nombre}</span>}
-                  <span className="atw__ing-nombre">{adic.nombre}{adic.presentacion && <small style={{ color: '#8a7e76' }}> · {adic.presentacion}</small>}</span>
-                  {adic.activo === false && <span style={{ fontSize: 11, color: '#8a7e76' }}>Inactivo</span>}
-                  {adic.disponible === false && <span style={{ fontSize: 11, color: '#c62828' }}>Sin stock</span>}
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 4, marginLeft: 'auto' }}>
-                    $<input
-                      type="number" min={0} aria-label={`Precio de ${adic.nombre}`}
-                      value={precios[adic.id] ?? (tienePrecio(adic) ? adic.precio : '')}
-                      placeholder="sin precio"
-                      onChange={e => setPrecios(p => ({ ...p, [adic.id]: e.target.value }))}
-                      onKeyDown={e => { if (e.key === 'Enter') guardarPrecio(adic); }}
-                      style={{ width: 96, padding: '4px 6px', border: `1px solid ${tienePrecio(adic) ? '#ddd5cb' : '#e0b25c'}`, borderRadius: 4 }}
-                    />
-                    {precios[adic.id] !== undefined && <button type="button" className="atw__ing-edit" onClick={() => guardarPrecio(adic)}>Guardar</button>}
-                  </span>
-                  <div className="atw__ing-actions">
-                    <button className="atw__ing-disp" onClick={() => cambiar(adic, { disponible: adic.disponible === false })}>
-                      {adic.disponible !== false ? 'Sin stock' : 'Hay stock'}
-                    </button>
-                    <button className="atw__ing-disp" onClick={() => cambiar(adic, { activo: adic.activo === false })}>
-                      {adic.activo !== false ? 'Desactivar' : 'Activar'}
-                    </button>
-                    <button className="atw__ing-edit" onClick={() => startEdit(adic)}>Editar</button>
-                    <button className="atw__ing-del" onClick={() => eliminar(adic.id, adic.nombre)}>×</button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        ))}
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
     </div>
   );

@@ -343,7 +343,8 @@ function DetalleProducto({ a, vinos, cantidad, cantidadDe, onSumar, onCerrar }) 
     <Hoja etiqueta={a.nombre} onCerrar={onCerrar}>
       <div className="ta-det">
         <Foto src={a.imagen} nombre={a.nombre} className="ta-det__img" />
-        <p className="ta-k ta-det__k">{a.categoria}</p>
+        <p className="ta-k ta-det__k">{[a.categoria, a.bodega, a.cepa].filter(Boolean).join(' · ')}</p>
+        {a.etiqueta && <span className="ta-etq ta-etq--l">{a.etiqueta}</span>}
         <h3 className="ta-h3">{a.nombre}</h3>
         {a.descripcion && <p className="ta-det__p">{a.descripcion}</p>}
         {a.presentacion && <p className="ta-det__al">{a.presentacion}</p>}

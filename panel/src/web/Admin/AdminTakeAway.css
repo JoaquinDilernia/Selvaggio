@@ -1073,3 +1073,41 @@
 .atw__recorte-marco img { position: absolute; left: 0; top: 0; max-width: none; pointer-events: none; transform-origin: 0 0; }
 .atw__recorte-zoom { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 13px; }
 .atw__recorte-zoom input { flex: 1; }
+
+/* Etiqueta destacada ("La más pedida") */
+.atw__etiqueta { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 999px; background: #430a33; color: #fff; font-size: 10px; font-weight: 600; letter-spacing: .04em; vertical-align: middle; }
+
+/* Autoservicio (6/12): categorías editables, orden, precios en lote */
+.atw__modal--ancho { max-width: 680px; max-height: 88vh; display: flex; flex-direction: column; }
+.atw__modal--ancho .atw__modal-body { overflow-y: auto; }
+.atw__auto-ayuda { font-size: 13px; color: #8a7e76; margin: -4px 0 12px; line-height: 1.5; }
+.atw__auto-aviso { font-size: 13px; background: #fff7e6; border: 1px solid #f0d9a8; color: #7a5a12; padding: 8px 12px; border-radius: 6px; margin-bottom: 12px; }
+.atw__auto-filtros { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+.atw__auto-buscar { flex: 1 1 220px; max-width: 320px; padding: 7px 12px; border: 1px solid #ddd5cb; border-radius: 999px; font: inherit; font-size: 13px; }
+.atw__auto-grupo { margin: 0 0 8px; font-size: 14px; text-transform: uppercase; letter-spacing: .06em; color: #7c3f2f; }
+.atw__auto-grupo-aviso { text-transform: none; letter-spacing: 0; color: #c62828; font-weight: 400; }
+.atw__auto-row { align-items: center; gap: 10px; flex-wrap: wrap; }
+.atw__auto-mover { display: flex; flex-direction: column; gap: 2px; flex: none; }
+.atw__auto-mover button { width: 24px; height: 20px; padding: 0; border: 1px solid #ddd5cb; background: #fff; border-radius: 4px; font-size: 11px; line-height: 1; cursor: pointer; color: #2a2420; }
+.atw__auto-mover button:disabled { opacity: .3; cursor: default; }
+.atw__auto-foto { width: 36px; height: 45px; object-fit: cover; border-radius: 4px; flex: none; }
+.atw__auto-foto--sin { background: #1a1416; display: grid; place-items: center; font-size: 9px; color: #e8dccd; text-align: center; line-height: 1.1; padding: 2px; overflow: hidden; }
+.atw__auto-precio { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+.atw__auto-precio input { width: 96px; padding: 4px 6px; border: 1px solid #ddd5cb; border-radius: 4px; }
+.atw__cat-row--auto { flex-wrap: wrap; }
+.atw__cat-row--auto .atw__cat-name { flex: 1 1 180px; }
+.atw__cat-row--auto select { padding: 4px 6px; border: 1px solid #ddd5cb; border-radius: 6px; font: inherit; font-size: 12px; background: #fff; }
+.atw__cat-row--off .atw__cat-name { color: #a39890; text-decoration: line-through; }
+.atw__cat-vis { font-size: 12px; }
+.atw__cat-renombrar { flex: 1 1 260px; display: flex; gap: 6px; }
+.atw__cat-renombrar input { flex: 1; padding: 5px 8px; border: 1px solid #2a2420; border-radius: 6px; font: inherit; font-size: 13px; }
+.atw__cat-renombrar button { padding: 4px 10px; border: 1px solid #ddd5cb; background: #fff; border-radius: 6px; font-size: 12px; cursor: pointer; }
+.atw__cats-add select { padding: 0 8px; border: 1.5px solid #e0d8d0; border-radius: 8px; font: inherit; font-size: 13px; background: #fff; }
+.atw__lote { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.atw__lote label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: #2a2420; }
+.atw__lote label small { font-weight: 400; color: #8a7e76; }
+.atw__lote select, .atw__lote input { padding: 8px 10px; border: 1.5px solid #e0d8d0; border-radius: 8px; font: inherit; font-size: 13px; font-weight: 400; }
+.atw__lote-prev { list-style: none; margin: 0 0 14px; padding: 0; border: 1px solid #ece6e0; border-radius: 8px; max-height: 260px; overflow-y: auto; }
+.atw__lote-prev li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 12px; font-size: 13px; border-bottom: 1px solid #f3eee9; }
+.atw__lote-prev li:last-child { border-bottom: 0; }
+.atw__lote-conf { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; color: #7a5a12; }

@@ -51,6 +51,12 @@ export function tipoVino(cat) {
 
 /** Cepa de un vino del catálogo, sacada del nombre ("Occidente Malbec" → Malbec). */
 export function cepaDeVino(v) {
+  // La cepa cargada en el admin manda; si no hay, se deduce del nombre.
+  if (v.cepa && String(v.cepa).trim()) {
+    const c = norm(v.cepa);
+    if (/blend|corte/.test(c)) return 'Blend';
+    return CEPAS.find((x) => x.k.some((k) => c.includes(k)))?.n ?? String(v.cepa).trim();
+  }
   if (tipoVino(v.categoria) === 'Rosados') return 'Rosé';
   const t = norm(v.nombre);
   if (/\bblend\b|cortes? de|tintas\b/.test(t)) return 'Blend';

@@ -282,6 +282,11 @@
 .ta-3--paso .ta-3o .t { font-size: 24px; }
 button.ta-3o { font: inherit; cursor: pointer; width: 100%; }
 
+/* Etiqueta destacada del admin ("La más pedida") */
+.ta-etq { align-self: flex-start; display: inline-block; margin: 2px 0 4px; padding: 3px 10px; border-radius: 999px; background: var(--iv); color: var(--bg); font: 500 9px var(--sans); letter-spacing: .18em; text-transform: uppercase; }
+.ta-story__etq { margin: 0 0 0 10px; vertical-align: middle; }
+.ta-etq--l { margin: 4px 0 2px; background: transparent; color: var(--iv); border: 1px solid var(--line2); }
+
 /* Desktop */
 @media (min-width: 760px) {
   .ta-top { padding: 0 40px; }
