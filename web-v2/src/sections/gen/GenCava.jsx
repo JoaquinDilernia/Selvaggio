@@ -65,7 +65,9 @@ export default function GenCava() {
             <div style={{ marginTop: "26px", display: "flex", flexWrap: "wrap", gap: "24px", alignItems: "center" }}>
               <a className="btn btn-cream" href="#reservar" data-reserva="cava" style={{ display: "inline-flex", alignItems: "center", minHeight: "52px", padding: "0 30px", border: "1px solid #EDE9E2", background: "#EDE9E2", color: "#440A33", textDecoration: "none", fontFamily: "Jost, sans-serif", fontWeight: "500", textTransform: "uppercase", fontSize: "13px", letterSpacing: ".24em" }}>Reservá tu fecha</a>
               {' '}
-              <a className="lnk" href="#presupuesto" style={{ color: "#EDE9E2", fontFamily: "Jost, sans-serif", fontWeight: "500", textTransform: "uppercase", fontSize: "13px", letterSpacing: ".2em" }}>Selvaggio entero para tu evento</a>
+              <a className="lnk" href="https://wa.me/5491166864692?text=Hola!%20Quiero%20cerrar%20Selvaggio%20entero%20para%20un%20evento.%20%C2%BFMe%20pasan%20info%20y%20disponibilidad%3F" target="_blank" rel="noopener noreferrer" style={{ color: "#EDE9E2", fontFamily: "Jost, sans-serif", fontWeight: "500", textTransform: "uppercase", fontSize: "13px", letterSpacing: ".2em" }}>Selvaggio entero para tu evento</a>
+              {' '}
+              <a className="lnk" href="https://wa.me/5491166864692?text=Hola!%20Quiero%20armar%20un%20evento%20personalizado%20en%20Selvaggio.%20%C2%BFMe%20ayudan%20con%20una%20propuesta%3F" target="_blank" rel="noopener noreferrer" style={{ color: "#EDE9E2", fontFamily: "Jost, sans-serif", fontWeight: "500", textTransform: "uppercase", fontSize: "13px", letterSpacing: ".2em" }}>Quiero personalizar mi evento</a>
             </div>
           </div>
         </div>

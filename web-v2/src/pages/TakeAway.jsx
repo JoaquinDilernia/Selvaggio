@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { api, pesos, waLink } from '../api.js';
 import ArmarPicada from '../takeaway/ArmarPicada.jsx';
 import Experiencia from '../takeaway/Experiencia.jsx';
@@ -15,6 +15,14 @@ import '../styles/takeaway3.css';
 
 const CLAVE_CARRITO = 'selvaggio-v2-carrito';
 const UVITA = 'Hola Uvita! Quiero armar un take away';
+// Take away por pasos (pedido de Sofi 5/12): cada paso reemplaza al anterior.
+const PASOS = {
+  inicio: { titulo: 'Take away', padre: null },
+  armar: { titulo: 'Armá tu picada', padre: 'inicio' },
+  auto: { titulo: 'Autoservicio', padre: 'armar' },
+  medida: { titulo: 'Experiencia a medida', padre: 'armar' },
+};
+const migas = (p) => (p ? [...migas(PASOS[p].padre), p] : []);
 const DIAS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 
 const leerCarrito = () => { try { return JSON.parse(localStorage.getItem(CLAVE_CARRITO)) || []; } catch { return []; } };
@@ -42,6 +50,12 @@ export default function TakeAway() {
   const [respuestas, setRespuestas] = useState(null); // las de la Experiencia a medida (para "Cambiar")
   const [reinicio, setReinicio] = useState(0);
   const toastT = useRef(null);
+  const [params, setParams] = useSearchParams();
+  const pasoUrl = params.get('paso');
+  const paso = PASOS[pasoUrl] && (pasoUrl === 'inicio' || catalogo?.activo !== false) ? pasoUrl : 'inicio';
+  const ir = useCallback((p) => { setToast(null); setParams(p === 'inicio' ? {} : { paso: p }); }, [setParams]);
+  // Al cambiar de paso la pantalla vuelve arriba.
+  useEffect(() => { window.scrollTo(0, 0); }, [paso]);
 
   const cargar = useCallback(() => {
     setErrorCatalogo('');
@@ -140,7 +154,8 @@ export default function TakeAway() {
     setRespuestas(null);
     setReinicio((n) => n + 1);
     setHoja(null);
-    setTimeout(() => document.getElementById('a-medida')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+    ir('medida');
+    window.scrollTo(0, 0);
   }
 
   const alternativasDe = (l) => alternativas(catalogo, l, { evitar: respuestas?.evitar || [], enPedido: carrito.map((x) => x.adicionalId).filter(Boolean) })
@@ -159,7 +174,7 @@ export default function TakeAway() {
 
   function agregarMas() {
     setHoja(null);
-    setTimeout(() => document.getElementById('autoservicio')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+    ir('auto');
   }
 
   const cerrarHoja = useCallback(() => setHoja(null), []);
@@ -168,9 +183,10 @@ export default function TakeAway() {
 
   const activo = catalogo?.activo;
   return (
-    <div className="ta">
+    <div className={`ta${paso !== 'inicio' ? ' ta--paso' : ''}`}>
       <Top />
 
+      {paso === 'inicio' ? (
       <header className="ta-hero">
         <img src="/assets/tw-hero.jpg" alt="" className="ta-hero__img" />
         <div className="ta-hero__in">
@@ -181,8 +197,8 @@ export default function TakeAway() {
           <nav className="ta-3 ta-fade ta-d3" aria-label="Elegí cómo armar tu pedido">
             {activo !== false && (
               <>
-                <a className="ta-3o on" href="#a-medida"><span className="t">Experiencia a medida</span><span className="d">La arma Selvaggio para vos</span><span className="ar" aria-hidden="true">→</span></a>
-                <a className="ta-3o" href="#autoservicio"><span className="t">Autoservicio</span><span className="d">Elegís vos, como en la heladera</span><span className="ar" aria-hidden="true">→</span></a>
+                <button type="button" className="ta-3o on" onClick={() => ir('armar')}><span className="t">Armá tu picada</span><span className="d">Elegís vos o te la armamos</span><span className="ar" aria-hidden="true">→</span></button>
+                <a className="ta-3o" href={waLink(UVITA)} target="_blank" rel="noopener noreferrer"><span className="t">Que te la arme Uvita</span><span className="d">Por WhatsApp</span><span className="ar" aria-hidden="true">→</span></a>
               </>
             )}
           </nav>
@@ -195,6 +211,16 @@ export default function TakeAway() {
           )}
         </div>
       </header>
+      ) : (
+        <nav className="ta-pasonav" aria-label="Dónde estás">
+          <button type="button" className="ta-back ta-pasonav__v" onClick={() => ir(PASOS[paso].padre)}>← Volver</button>
+          <ol className="ta-migas">
+            {migas(paso).map((p) => (
+              <li key={p}>{p === paso ? <span aria-current="step">{PASOS[p].titulo}</span> : <button type="button" onClick={() => ir(p)}>{PASOS[p].titulo}</button>}</li>
+            ))}
+          </ol>
+        </nav>
+      )}
 
       {errorCatalogo && (
         <div className="ta-aviso">
@@ -210,9 +236,20 @@ export default function TakeAway() {
         </div>
       )}
 
-      {activo && (
+      {activo && paso === 'armar' && (
+        <section className="ta-sec-block ta-paso2" aria-labelledby="ta-armar-h">
+          <p className="ta-num" aria-hidden="true">✦</p>
+          <h2 className="ta-h2" id="ta-armar-h">Armá tu <span className="ta-script">picada</span></h2>
+          <p className="ta-lead">¿Elegís vos o te la armamos?</p>
+          <div className="ta-3 ta-3--paso">
+            <button type="button" className="ta-3o" onClick={() => ir('auto')}><span className="t">Abrí la heladera</span><span className="d">Autoservicio · elegís uno por uno, como en el local</span><span className="ar" aria-hidden="true">→</span></button>
+            <button type="button" className="ta-3o" onClick={() => ir('medida')}><span className="t">Te la armamos nosotros</span><span className="d">Respondé 4 preguntas y te armamos el pedido</span><span className="ar" aria-hidden="true">→</span></button>
+          </div>
+        </section>
+      )}
+      {activo && paso === 'medida' && <Experiencia catalogo={catalogo} reinicio={reinicio} onArmado={cargarArmado} />}
+      {activo && paso === 'auto' && (
         <>
-          <Experiencia catalogo={catalogo} reinicio={reinicio} onArmado={cargarArmado} />
           <Autoservicio
             catalogo={catalogo}
             cantidad={cantidadAdicional}
@@ -225,6 +262,7 @@ export default function TakeAway() {
         </>
       )}
 
+      {paso === 'inicio' && (
       <section className="ta-end" aria-labelledby="ta-end-h">
         <p className="ta-num" aria-hidden="true">✦</p>
         <p className="ta-k ta-center">Así llega</p>
@@ -233,9 +271,9 @@ export default function TakeAway() {
           La armamos en el momento y la retirás en Fondo de la Legua 59{catalogo?.zonasEnvio.length ? ' o te la llevamos sin cargo' : ''}. ¿Dudas? Uvita te ayuda por WhatsApp.
         </p>
         {catalogo?.zonasEnvio.length > 0 && <p className="ta-zonas">Envíos a {catalogo.zonasEnvio.join(' · ')}</p>}
-        <a className="ta-btn ta-btn--ghost" href={waLink(UVITA)} target="_blank" rel="noopener noreferrer">Armar con Uvita por WhatsApp</a>
         <p className="ta-end__seg"><Link to="/take-away/seguimiento">¿Ya pediste? Seguí tu pedido</Link></p>
       </section>
+      )}
 
       {activo && unidades > 0 && !hoja && (
         <div className="ta-float">

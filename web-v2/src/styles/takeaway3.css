@@ -265,6 +265,23 @@
 .ta-listo__num { font-family: var(--serif); font-size: 26px; }
 .ta-listo__acc { display: flex; flex-direction: column; gap: 10px; margin-top: 24px; }
 
+/* Take away por pasos: barra con ← Volver y migas */
+.ta-pasonav { position: sticky; top: var(--top-h); z-index: 25; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 6px 20px 10px; background: rgba(11,9,9,.94); border-bottom: 1px solid var(--line); }
+.ta-pasonav__v { padding: 8px 0; }
+.ta-migas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; padding: 0; list-style: none; font: 400 12px var(--sans); color: var(--mut); }
+.ta-migas li + li::before { content: '›'; margin-right: 6px; color: var(--mut); }
+.ta-migas button { background: none; border: 0; padding: 4px 0; color: var(--mut); font: inherit; cursor: pointer; }
+.ta-migas button:hover { color: var(--iv); }
+.ta-migas [aria-current] { color: var(--iv); }
+.ta--paso .ta-sec-block { padding-top: 32px; }
+.ta--paso .ta-tabs { top: calc(var(--top-h) + 46px); }
+.ta-paso2 { min-height: 50vh; }
+.ta--paso { padding-bottom: 130px; }
+.ta-3--paso { max-width: 460px; flex-direction: column; }
+.ta-3--paso .ta-3o { padding: 22px 52px 22px 26px; border-radius: 26px; }
+.ta-3--paso .ta-3o .t { font-size: 24px; }
+button.ta-3o { font: inherit; cursor: pointer; width: 100%; }
+
 /* Desktop */
 @media (min-width: 760px) {
   .ta-top { padding: 0 40px; }
@@ -273,6 +290,8 @@
   .ta-hero__in { max-width: 640px; }
   .ta-3 { max-width: 640px; flex-direction: row; }
   .ta-3o { flex: 1; padding: 16px 44px 16px 22px; border-radius: 26px; }
+  .ta-3--paso { max-width: 760px; flex-direction: row; }
+  .ta-pasonav { padding: 6px 40px 10px; }
   .ta-facts { max-width: 560px; }
   .ta-sec-block { padding-left: 40px; padding-right: 40px; }
   .ta-tabs { margin-left: -40px; margin-right: -40px; padding-left: 40px; padding-right: 40px; justify-content: center; }
