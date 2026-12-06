@@ -17,6 +17,11 @@ import GaleriaA from '../sections/a/GaleriaA.jsx';
 import PrensaA from '../sections/a/PrensaA.jsx';
 import TrabajaA from '../sections/a/TrabajaA.jsx';
 import '../styles/seccionesA.css';
+// Contenido editable desde el admin; mientras carga (o si falla) se ve lo del diseño.
+import { useContenido } from '../contenido.js';
+import PlatosV2 from '../sections/PlatosV2.jsx';
+import MaridajeV2 from '../sections/MaridajeV2.jsx';
+import FooterV2 from '../sections/FooterV2.jsx';
 
 const TIPOS_RESERVA = new Set(['mesa', 'evento', 'cava']);
 
@@ -30,6 +35,7 @@ export default function Home() {
   const raiz = useRef(null);
   const [intro, setIntro] = useState(() => !introYaVista());
   const [reserva, setReserva] = useState(null); // 'mesa' | 'evento' | 'cava' | null
+  const contenido = useContenido();
 
   // Bienvenida animada: se va sola (5,3 s) o con "Saltear".
   useEffect(() => {
@@ -77,13 +83,13 @@ export default function Home() {
       <GenCava />
       <GenReservar />
       <GaleriaA />
-      <GenPlatos />
+      {contenido ? <PlatosV2 platos={contenido.platos} carta={contenido.carta} /> : <GenPlatos />}
       <GenTakeaway />
       <PrensaA />
-      <GenMaridaje />
+      {contenido ? <MaridajeV2 maridajes={contenido.maridajes} /> : <GenMaridaje />}
       <TrabajaA />
       <GenPresuModal />
-      <GenFooter />
+      {contenido ? <FooterV2 contacto={contenido.contacto} /> : <GenFooter />}
       {reserva && <ReservaModal tipo={reserva} onClose={cerrarReserva} />}
     </div>
   );

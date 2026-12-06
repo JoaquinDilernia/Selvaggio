@@ -43,6 +43,7 @@ export const api = {
   // Contenido del admin de la web y "Trabajá con nosotros"
   galeria: () => pedir('/galeria'),
   prensa: () => pedir('/prensa'),
+  contenido: () => pedir('/contenido'),
   postular: (body) => pedir('/postulaciones', { method: 'POST', body }),
   seguimiento: (numero, tel4) => pedir(`/takeaway/seguimiento?numero=${encodeURIComponent(numero)}&tel=${encodeURIComponent(tel4)}`),
 };

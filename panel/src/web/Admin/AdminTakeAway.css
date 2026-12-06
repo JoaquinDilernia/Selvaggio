@@ -1111,3 +1111,10 @@
 .atw__lote-prev li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 12px; font-size: 13px; border-bottom: 1px solid #f3eee9; }
 .atw__lote-prev li:last-child { border-bottom: 0; }
 .atw__lote-conf { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; color: #7a5a12; }
+
+/* Contenido web → Web nueva (v2) */
+.atw__webv2-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.atw__webv2-card { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.atw__webv2-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.atw__webv2-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 8px; vertical-align: middle; }
+.atw__webv2-pie { position: sticky; bottom: 0; background: #fff; padding: 12px 0; border-top: 1px solid #ece6e0; display: flex; gap: 8px; align-items: center; }

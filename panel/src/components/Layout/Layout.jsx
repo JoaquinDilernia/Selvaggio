@@ -222,6 +222,7 @@ export function GestionLayout() {
 // Contenido web: lo que antes era /#/admin-contenidos de la landing.
 const CONTENIDO_GROUPS = [
   { id: 'contenido', items: [
+    { to: '/contenido/web-v2',        label: 'Web nueva',     icon: IconTemplate },
     { to: '/contenido/carta',         label: 'Carta',         icon: IconBook },
     { to: '/contenido/maridajes',     label: 'Maridajes',     icon: IconTag },
     { to: '/contenido/galeria',       label: 'Galería',       icon: IconTemplate },

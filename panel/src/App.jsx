@@ -78,6 +78,7 @@ function AppRoutes() {
         {/* Contenido web: lo que antes era /#/admin-contenidos (solo admin) */}
         <Route path="/contenido" element={!agent ? <Navigate to="/login" replace /> : tieneSector(agent, 'contenido') ? <ContenidoLayout /> : <Navigate to="/hub" replace />}>
           <Route index element={<Navigate to="/contenido/carta" replace />} />
+          <Route path="web-v2"        element={<Web.WebV2 />} />
           <Route path="carta"         element={<Web.Carta />} />
           <Route path="maridajes"     element={<Web.Maridajes />} />
           <Route path="galeria"       element={<Web.Galeria />} />

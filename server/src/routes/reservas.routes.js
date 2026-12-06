@@ -7,7 +7,7 @@ import {
 } from '../services/reservas.service.js';
 import { previewCupon, crearPedidoTakeaway, listarPedidosBot, catalogoPublico, horariosRetiro, cotizarPedido, COL_PRUEBA_V2 } from '../services/takeaway.service.js';
 import { subirArchivo } from '../services/storage.service.js';
-import { galeriaPublica, prensaPublica, crearPostulacion } from '../services/webPublica.service.js';
+import { galeriaPublica, prensaPublica, crearPostulacion, contenidoPublico } from '../services/webPublica.service.js';
 
 // Comprobantes: imagen (ya comprimida en el navegador) o PDF, hasta 10 MB.
 const uploadComprobante = multer({
@@ -86,6 +86,8 @@ publicReservasRouter.get('/reservas/config', handle(() => configPublica()));
 // "Trabajá con nosotros" (las ve Gestión → Postulaciones).
 publicReservasRouter.get('/galeria', handle(() => galeriaPublica()));
 publicReservasRouter.get('/prensa', handle(() => prensaPublica()));
+// ?fresco=1: sin caché (lo usa el admin para ver lo recién guardado).
+publicReservasRouter.get('/contenido', handle(req => contenidoPublico({ fresco: req.query.fresco === '1' })));
 publicReservasRouter.post('/postulaciones', altaRateLimit, handle(req => crearPostulacion(req.body ?? {}, { pruebaV2: esV2EnPrueba(req) })));
 
 // Reserva de lugar en un evento de la agenda. Si el evento es pago, viene el

@@ -1,5 +1,6 @@
 import admin from 'firebase-admin';
 import { getDb } from './firebase.service.js';
+import { DOC_WEB_V2, resolverContenido } from './contenidoWeb.js';
 
 // Contenido de la web que se carga desde el admin de la web actual
 // (galería, prensa) y el formulario de "Trabajá con nosotros". La web v2 lo
@@ -68,4 +69,20 @@ export async function crearPostulacion(datos, { pruebaV2 = false } = {}) {
     origen: 'web-v2',
   });
   return { ok: true, id: ref.id, prueba: pruebaV2 };
+}
+
+// ── Contenido editable de la web v2 (platos, maridaje, contacto) ─────────
+let cacheContenido = null; // { t, data }
+const TTL_CONTENIDO = 60_000;
+
+export async function contenidoPublico({ ahora = Date.now(), fresco = false } = {}) {
+  if (!fresco && cacheContenido && ahora - cacheContenido.t < TTL_CONTENIDO) return cacheContenido.data;
+  const db = getDb();
+  const [web, carta] = await Promise.all([
+    db.collection('selvaggio_configuracion').doc(DOC_WEB_V2).get(),
+    db.collection('selvaggio_configuracion').doc('carta').get(),
+  ]);
+  const data = resolverContenido(web.exists ? web.data() : null, carta.exists ? carta.data() : null);
+  cacheContenido = { t: ahora, data };
+  return data;
 }

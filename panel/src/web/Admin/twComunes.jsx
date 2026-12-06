@@ -18,9 +18,9 @@ export function Toast({ message, type, onClose }) {
 }
 
 /** Sube una foto ya recortada a Storage. */
-export function subirFotoTW(file, onProgreso) {
+export function subirFotoTW(file, onProgreso, carpeta = 'tw_picadas') {
   return new Promise((ok, mal) => {
-    const storageRef = ref(storage, `selvaggio/tw_picadas/${Date.now()}_${file.name}`);
+    const storageRef = ref(storage, `selvaggio/${carpeta}/${Date.now()}_${file.name}`);
     const task = uploadBytesResumable(storageRef, file, METADATA_CACHE);
     task.on('state_changed',
       snap => onProgreso(Math.round(snap.bytesTransferred / snap.totalBytes * 100)),
@@ -30,14 +30,14 @@ export function subirFotoTW(file, onProgreso) {
 }
 
 /** Campo de foto: elegir → recortar 4:5 → subir. */
-export function CampoFoto({ imagen, onImagen, onSubiendo, onError }) {
+export function CampoFoto({ imagen, onImagen, onSubiendo, onError, carpeta }) {
   const [recortar, setRecortar] = useState(null);
   const [progreso, setProgreso] = useState(null);
   const input = useRef(null);
   async function listo(file) {
     setRecortar(null);
     setProgreso(0); onSubiendo(true);
-    try { onImagen(await subirFotoTW(file, setProgreso)); }
+    try { onImagen(await subirFotoTW(file, setProgreso, carpeta)); }
     catch { onError('Error al subir la foto'); }
     finally { setProgreso(null); onSubiendo(false); }
   }

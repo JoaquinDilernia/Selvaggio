@@ -33,6 +33,7 @@ export const Feedback      = pagina(() => import('./Admin/tabs/FeedbackTab.jsx')
 export const Analytics     = pagina(() => import('./Admin/tabs/AnalyticsTab.jsx'), 'Analytics', 'Visitas y conversiones de la web.');
 
 // ── Contenido web ────────────────────────────────────────────────────────
+export const WebV2         = pagina(() => import('./Admin/AdminWebV2.jsx'), 'Web nueva', 'Platos, maridaje y contacto de v2.selvaggio.com.ar.');
 export const Carta         = pagina(() => import('./Admin/AdminCarta.jsx'), 'Carta', 'PDF de la carta que se abre desde la web.');
 export const Maridajes     = pagina(() => import('./Admin/AdminMaridajes.jsx'), 'Maridajes', 'Maridajes publicados en la web.');
 export const Galeria       = pagina(() => import('./Admin/AdminGaleria.jsx'), 'Galería', 'Fotos de la galería de la web.');
