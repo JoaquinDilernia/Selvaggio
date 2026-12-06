@@ -30,3 +30,9 @@ test('carta oculta o eliminada no se muestra', () => {
   assert.equal(resolverContenido(null, { url: 'https://a/b.pdf', eliminada: true }).carta, null);
   assert.deepEqual(resolverContenido({ platos: [] }, null).platos, DEFAULTS.platos);
 });
+
+test('textos: solo claves conocidas, sin vacíos ni iguales al diseño', () => {
+  const r = resolverContenido({ textos: { 'inicio.boton1': ' Reservá ya ', 'inventada': 'x', 'cava.titulo1': 'La Cava', 'como.titulo': '' } }, null);
+  assert.deepEqual(r.textos, { 'inicio.boton1': 'Reservá ya' });
+  assert.deepEqual(resolverContenido(null, null).textos, {});
+});

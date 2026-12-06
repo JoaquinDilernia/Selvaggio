@@ -1,3 +1,4 @@
+import { useTextos } from '../textos.js';
 // "Nuestra gastronomía" con los platos cargados en el admin (Contenido web → Web nueva).
 // Mismo diseño que GenPlatos (generado del diseño); la cinta se duplica para el loop.
 const ICONO_COPA = (
@@ -25,20 +26,21 @@ function Tarjeta({ p, oculto }) {
 }
 
 export default function PlatosV2({ platos, carta }) {
+  const { t } = useTextos();
   // Pocos platos: la cinta se repite para que siempre llene la pantalla.
   const base = platos.length >= 6 ? platos : Array.from({ length: Math.ceil(6 / Math.max(platos.length, 1)) }, () => platos).flat();
   return (
     <section id="platos" aria-label="Nuestra gastronomía" style={{ background: '#1E0717', color: '#EDE9E2', padding: '90px 0 96px' }}>
       <div className="reveal" style={{ maxWidth: 1400, margin: '0 auto', padding: '0 40px 34px', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12 }}>
         <h2 style={{ margin: 0, fontWeight: 400 }}>
-          <span style={{ display: 'block', fontFamily: 'Jost, sans-serif', fontWeight: 500, fontSize: 13, letterSpacing: '.4em', textTransform: 'uppercase', color: '#E2B8A6' }}>Platos nuevos</span>
+          <span style={{ display: 'block', fontFamily: 'Jost, sans-serif', fontWeight: 500, fontSize: 13, letterSpacing: '.4em', textTransform: 'uppercase', color: '#E2B8A6' }}>{t('platos.kicker', 'Platos nuevos')}</span>
           {' '}
           <span style={{ display: 'block', marginTop: 14, fontFamily: "'Cormorant Garamond', Georgia, serif", fontWeight: 500, fontSize: 'clamp(40px, 4.4vw, 68px)', lineHeight: 1 }}>
-            Nuestra <span style={{ fontFamily: "'Pinyon Script', cursive", color: '#E2B8A6' }}>gastronomía</span>
+            {t('platos.titulo1', 'Nuestra')} <span style={{ fontFamily: "'Pinyon Script', cursive", color: '#E2B8A6' }}>{t('platos.titulo2', 'gastronomía')}</span>
           </span>
         </h2>
         <div style={{ maxWidth: 420 }}>
-          <p style={{ margin: 0, fontSize: 16, lineHeight: 1.7, color: '#DCCFD6' }}>Platos para compartir, pensados para acompañar cada copa.</p>
+          <p style={{ margin: 0, fontSize: 16, lineHeight: 1.7, color: '#DCCFD6' }}>{t('platos.texto', 'Platos para compartir, pensados para acompañar cada copa.')}</p>
           {carta && (
             <a className="flink" href={carta.url} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-block', marginTop: 14, color: '#E2B8A6', fontFamily: 'Jost, sans-serif', fontWeight: 500, fontSize: 12, letterSpacing: '.24em', textTransform: 'uppercase' }}>
               Ver la carta completa →

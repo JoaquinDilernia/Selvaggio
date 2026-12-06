@@ -1,5 +1,8 @@
 // Generado desde el diseño (index.html) con tools/html2jsx.cjs — 5 · TAKE AWAY
+import { useTextos } from '../../textos.js';
+
 export default function GenTakeaway() {
+  const { t } = useTextos();
   return (
     <section id="takeaway" style={{ position: "relative", overflow: "hidden", background: "#151113", color: "#EDE9E2" }}>
       <img className="zoomin" src="/assets/d-mesa.jpg" alt="Mesa con platos para compartir, panera y copas de vino" style={{ position: "absolute", inset: "0", width: "100%", height: "100%", objectFit: "cover", filter: "brightness(.55)" }} />
@@ -8,14 +11,14 @@ export default function GenTakeaway() {
       {' '}
       <div style={{ position: "relative", maxWidth: "1400px", margin: "0 auto", padding: "100px 40px", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "50px 80px" }}>
         <div className="reveal" style={{ flex: "1 1 440px", minWidth: "0" }}>
-          <p style={{ margin: "0", fontFamily: "Jost, sans-serif", fontWeight: "500", textTransform: "uppercase", fontSize: "12px", letterSpacing: ".4em", color: "#E2B8A6" }}>Take away</p>
+          <p data-txt="takeaway.kicker" style={{ margin: "0", fontFamily: "Jost, sans-serif", fontWeight: "500", textTransform: "uppercase", fontSize: "12px", letterSpacing: ".4em", color: "#E2B8A6" }}>{t("takeaway.kicker", "Take away")}</p>
           {' '}
           <h2 style={{ margin: "16px 0 0", fontWeight: "400" }}>
-            <span style={{ display: "block", fontFamily: "'Cormorant Garamond', Georgia, serif", fontWeight: "500", fontSize: "clamp(42px, 4.6vw, 72px)", lineHeight: "1", color: "#FFFFFF" }}>El plan de hoy:</span>
-            <span style={{ display: "block", fontFamily: "'Pinyon Script', cursive", fontSize: "clamp(46px, 4.8vw, 76px)", lineHeight: "1.15", color: "#E2B8A6" }}>picada en casa</span>
+            <span data-txt="takeaway.titulo1" style={{ display: "block", fontFamily: "'Cormorant Garamond', Georgia, serif", fontWeight: "500", fontSize: "clamp(42px, 4.6vw, 72px)", lineHeight: "1", color: "#FFFFFF" }}>{t("takeaway.titulo1", "El plan de hoy:")}</span>
+            <span data-txt="takeaway.titulo2" style={{ display: "block", fontFamily: "'Pinyon Script', cursive", fontSize: "clamp(46px, 4.8vw, 76px)", lineHeight: "1.15", color: "#E2B8A6" }}>{t("takeaway.titulo2", "picada en casa")}</span>
           </h2>
           {' '}
-          <p style={{ margin: "18px 0 0", maxWidth: "470px", fontSize: "17px", lineHeight: "1.75", color: "#E7DDE2" }}>Llevate la experiencia Selvaggio. Armás tu picada a medida, te recomendamos el vino que la acompaña y te la dejamos lista para disfrutar.</p>
+          <p data-txt="takeaway.texto" style={{ margin: "18px 0 0", maxWidth: "470px", fontSize: "17px", lineHeight: "1.75", color: "#E7DDE2" }}>{t("takeaway.texto", "Llevate la experiencia Selvaggio. Armás tu picada a medida, te recomendamos el vino que la acompaña y te la dejamos lista para disfrutar.")}</p>
           {' '}
           <div style={{ marginTop: "24px", display: "flex", flexWrap: "wrap", gap: "10px" }}>
             <span style={{ display: "inline-flex", alignItems: "center", minHeight: "34px", padding: "0 16px", border: "1px solid rgba(237,233,226,.45)", borderRadius: "999px", fontFamily: "Jost, sans-serif", fontWeight: "500", textTransform: "uppercase", fontSize: "11px", letterSpacing: ".2em", color: "#EDE9E2" }}>A medida</span>
@@ -24,7 +27,7 @@ export default function GenTakeaway() {
           </div>
           {' '}
           <div style={{ marginTop: "32px", display: "flex", flexWrap: "wrap", gap: "14px 26px", alignItems: "center" }}>
-            <a className="btn btn-cream" href="#armar" style={{ display: "inline-flex", alignItems: "center", minHeight: "52px", padding: "0 30px", border: "1px solid #EDE9E2", background: "#EDE9E2", color: "#440A33", textDecoration: "none", fontFamily: "Jost, sans-serif", fontWeight: "500", textTransform: "uppercase", fontSize: "13px", letterSpacing: ".24em" }}>Armá tu picada</a>
+            <a className="btn btn-cream" data-txt="takeaway.boton" href="#armar" style={{ display: "inline-flex", alignItems: "center", minHeight: "52px", padding: "0 30px", border: "1px solid #EDE9E2", background: "#EDE9E2", color: "#440A33", textDecoration: "none", fontFamily: "Jost, sans-serif", fontWeight: "500", textTransform: "uppercase", fontSize: "13px", letterSpacing: ".24em" }}>{t("takeaway.boton", "Armá tu picada")}</a>
             {' '}
             <a className="btn btn-ghost" href="https://wa.me/5491166864692?text=Hola%20Uvita!%20Quiero%20armar%20una%20picada%20para%20llevar" target="_blank" rel="noopener" style={{ display: "inline-flex", alignItems: "center", gap: "10px", minHeight: "52px", padding: "0 26px", border: "1px solid #EDE9E2", color: "#EDE9E2", textDecoration: "none", fontFamily: "Jost, sans-serif", fontWeight: "500", textTransform: "uppercase", fontSize: "12px", letterSpacing: ".2em" }}>
               <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">

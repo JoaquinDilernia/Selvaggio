@@ -57,9 +57,10 @@ test('evento para el bot: sin info interna no agrega el campo', async () => {
 // ── Capacidad configurable ───────────────────────────────────────────────
 
 test('config de reservas: sin doc usa los valores por defecto', async () => {
-  const { normalizarConfigReservas } = await import('./reservas.service.js');
+  const { normalizarConfigReservas, EXTRAS_CAVA } = await import('./reservas.service.js');
   assert.deepEqual(normalizarConfigReservas(null), {
     personasPorHorario: 16, mesaMaximo: 9, cavaMinimo: 10, cavaMaximo: null, cavaPrecioPersona: 60000, cavaSena: 100000,
+    extrasCava: EXTRAS_CAVA.map(x => ({ ...x, activo: true })),
   });
 });
 
@@ -201,4 +202,13 @@ test('prompt: La Cava se reserva por el chat con reservar_cava y queda con seña
   assert.doesNotMatch(p, /NO se reserva La Cava/);
   assert.match(p, /reservar_cava/);
   assert.ok(RESERVAS_TOOLS.some(t => t.name === 'reservar_cava'));
+});
+
+test('extras de La Cava editables (Gestión → Capacidad): precio/nombre nuevos y los apagados no se aceptan', async () => {
+  const { validarReservaCava, normalizarConfigReservas } = await import('./reservas.service.js');
+  const cfg = normalizarConfigReservas({ extrasCava: [{ id: 'dj', precio: 400000, nombre: 'DJ en vinilo' }, { id: 'cata', activo: false }, { id: 'otro', precio: 1 }] });
+  assert.deepEqual(cfg.extrasCava.map(x => [x.id, x.precio, x.activo]), [['dj', 400000, true], ['cata', 250000, false]]);
+  const now = new Date('2026-11-13T15:00:00-03:00');
+  const ok = { nombre: 'Ana', telefono: '5491100000000', cantidadPersonas: 15, fecha: '2026-11-20', horario: '20:00' };
+  assert.deepEqual(validarReservaCava({ ...ok, extras: ['dj', 'cata'] }, cfg, now).extras, [{ id: 'dj', nombre: 'DJ en vinilo', precio: 400000 }]);
 });

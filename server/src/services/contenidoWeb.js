@@ -2,6 +2,8 @@
 // Vive en selvaggio_configuracion/web_v2. Lo que no está cargado sale de DEFAULTS
 // (lo que mostraba la web hasta ahora). Puro: sin Firestore, para testear.
 
+import { CATALOGO_TEXTOS } from './textosWeb.js';
+
 export const DOC_WEB_V2 = 'web_v2';
 
 export const DEFAULTS = {
@@ -209,6 +211,20 @@ export function normalizarContacto(c) {
   return out;
 }
 
+const CLAVES_TEXTO = new Map(CATALOGO_TEXTOS.map((x) => [x.k, x]));
+
+/** Textos cargados en el admin: solo claves conocidas y no vacíos (vacío = el del diseño). */
+export function normalizarTextos(t) {
+  if (!t || typeof t !== 'object') return {};
+  const out = {};
+  for (const [k, v] of Object.entries(t)) {
+    const item = CLAVES_TEXTO.get(k);
+    const s = txt(v, 400);
+    if (item && s && s !== item.d) out[k] = s;
+  }
+  return out;
+}
+
 /** Contenido final: lo cargado en el admin y, donde no hay nada, lo de siempre. */
 export function resolverContenido(data, carta) {
   const platos = normalizarPlatos(data?.platos);
@@ -217,6 +233,7 @@ export function resolverContenido(data, carta) {
     platos: platos?.length ? platos : DEFAULTS.platos,
     maridajes: maridajes?.length ? maridajes : DEFAULTS.maridajes,
     contacto: { ...DEFAULTS.contacto, ...(normalizarContacto(data?.contacto) || {}) },
+    textos: normalizarTextos(data?.textos),
     carta: carta?.url && !carta.eliminada && HTTPS.test(carta.url) && data?.cartaVisible !== false
       ? { url: carta.url, nombre: txt(carta.nombre, 120) } : null,
   };

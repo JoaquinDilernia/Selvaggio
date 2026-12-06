@@ -59,6 +59,19 @@ export function normalizarConfigReservas(raw) {
   }
   const max = enteroPositivo(raw?.cavaMaximo);
   c.cavaMaximo = max && max >= c.cavaMinimo ? max : null;
+  // Extras de La Cava (Gestión → Capacidad, 6/12): los de siempre con lo que se cambió
+  // de nombre, duración, precio y si se ofrecen. Solo los activos se muestran y se aceptan.
+  const cargados = Array.isArray(raw?.extrasCava) ? raw.extrasCava : [];
+  c.extrasCava = EXTRAS_CAVA.map((base) => {
+    const x = cargados.find((e) => e?.id === base.id) || {};
+    return {
+      id: base.id,
+      nombre: limpiar(x.nombre, 60) || base.nombre,
+      detalle: typeof x.detalle === 'string' ? limpiar(x.detalle, 40) : base.detalle,
+      precio: enteroPositivo(x.precio) ?? base.precio,
+      activo: x.activo !== false,
+    };
+  });
   return c;
 }
 
@@ -415,7 +428,7 @@ export async function configPublica() {
     cavaSena: c.cavaSena,
     horariosCava: HORARIOS_CAVA,
     preferencias: PREFERENCIAS,
-    extrasCava: EXTRAS_CAVA,
+    extrasCava: c.extrasCava.filter(x => x.activo).map(({ activo, ...x }) => x),
   };
 }
 
@@ -537,7 +550,7 @@ export function validarReservaCava(datos, cfg, now = new Date()) {
   for (const k of ['comentarios', 'restricciones']) { const v = limpiar(datos[k]); if (v) r[k] = v; }
   let pedidos = datos.extras;
   if (typeof pedidos === 'string') { try { pedidos = JSON.parse(pedidos); } catch { pedidos = [pedidos]; } }
-  const extras = EXTRAS_CAVA.filter(x => Array.isArray(pedidos) && pedidos.includes(x.id)).map(x => ({ id: x.id, nombre: x.nombre, precio: x.precio }));
+  const extras = (cfg?.extrasCava ?? EXTRAS_CAVA).filter(x => x.activo !== false && Array.isArray(pedidos) && pedidos.includes(x.id)).map(x => ({ id: x.id, nombre: x.nombre, precio: x.precio }));
   if (extras.length) r.extras = extras;
   const errores = [];
   if (!r.nombre) errores.push('falta el nombre');

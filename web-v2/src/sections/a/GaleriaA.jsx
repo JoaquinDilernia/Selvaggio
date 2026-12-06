@@ -1,3 +1,4 @@
+import { useTextos } from '../../textos.js';
 import { useEffect, useState } from 'react';
 import { api } from '../../api.js';
 
@@ -13,6 +14,7 @@ const RESPALDO = [
 ];
 
 export default function GaleriaA() {
+  const { t } = useTextos();
   const [fotos, setFotos] = useState(RESPALDO);
   const [abierta, setAbierta] = useState(null);
 
@@ -34,8 +36,8 @@ export default function GaleriaA() {
     <section id="galeria" className="a-sec a-sec--cream">
       <div className="a-inner">
         <header className="a-head reveal">
-          <p className="a-eyebrow">Selvaggio Wine</p>
-          <h2 className="a-title">Viví la experiencia.</h2>
+          <p className="a-eyebrow">{t('galeria.kicker', 'Selvaggio Wine')}</p>
+          <h2 className="a-title">{t('galeria.titulo', 'Viví la experiencia.')}</h2>
         </header>
         <div className="a-gal">
           {fotos.map(f => (

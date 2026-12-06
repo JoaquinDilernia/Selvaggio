@@ -95,8 +95,34 @@ for (const tk of tokens) {
 }
 if (stack.length !== 1) throw new Error('quedaron abiertos: ' + stack.map(s => s.name).join('>'));
 
+// Textos editables desde el admin (tanda 3): data-txt="clave" [data-tpl="… {precio} …"] sale
+// como {t(clave, texto, plantilla)}; data-extra-nombre/-detalle="dj" como {extraTxt(…)} y
+// data-extra="dj" (o "algun") muestra el bloque solo si el extra está activo (Gestión → Capacidad).
+const attr = (raw, n) => { const m = new RegExp(`\\s${n}="([^"]*)"`).exec(raw || ''); return m ? m[1] : null; };
+const decode = (t) => t.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+const str = (t) => JSON.stringify(decode(t.replace(/\s+/g, ' ').trim()));
+
 function render(node, ind, ctx, parentId) {
   const pad = '  '.repeat(ind);
+  const extra = node.t ? null : attr(node.raw, 'data-extra');
+  if (extra) {
+    ctx.usaTextos = true;
+    const raw = node.raw.replace(/\sdata-extra="[^"]*"/, '');
+    return `${pad}{extraOn(${JSON.stringify(extra)}) && (\n${render({ ...node, raw }, ind + 1, ctx, parentId)}\n${pad})}`;
+  }
+  if (!node.t && node.children.length && node.children.every(c => c.t === 'text')) {
+    const texto = node.children.map(c => c.v).join('');
+    const k = attr(node.raw, 'data-txt'); const tpl = attr(node.raw, 'data-tpl');
+    const en = attr(node.raw, 'data-extra-nombre'); const ed = attr(node.raw, 'data-extra-detalle');
+    let expr = null;
+    if (k) expr = `t(${JSON.stringify(k)}, ${str(texto)}${tpl ? `, ${str(tpl)}` : ''})`;
+    else if (en || ed) expr = `extraTxt(${JSON.stringify(en || ed)}, ${JSON.stringify(en ? 'nombre' : 'detalle')}, ${str(texto)})`;
+    if (expr) {
+      ctx.usaTextos = true;
+      const raw = node.raw.replace(/\sdata-(tpl|extra-nombre|extra-detalle)="[^"]*"/g, '');
+      return `${pad}<${node.name}${convertAttrs(node.name, raw, { ...ctx, parentId })}>{${expr}}</${node.name}>`;
+    }
+  }
   if (node.t === 'text') return node.v.trim() ? pad + escText(node.v.replace(/\s+/g, ' ').trim()) : '';
   if (node.t === 'comment') return pad + `{/* ${node.v.trim().replace(/\*\//g, '* /')} */}`;
   const tag = node.name;
@@ -134,8 +160,12 @@ for (const child of wrapper.children) {
   n++;
   const name = (child.id || `${child.name}${n}`).replace(/[^a-zA-Z0-9]+(.)?/g, (_, c) => (c ? c.toUpperCase() : '')).replace(/^./, c => c.toUpperCase());
   const comp = `Gen${name}`;
+  ctx.usaTextos = false;
   const jsx = render(child, 2, ctx, wrapper.id);
-  const file = `// Generado desde el diseño (index.html) con tools/html2jsx.cjs — ${pendingComment || child.name}\nexport default function ${comp}() {\n  return (\n${jsx}\n  );\n}\n`;
+  const imp = ctx.usaTextos ? "import { useTextos } from '../../textos.js';\n\n" : '';
+  const usados = ['t', 'extraTxt', 'extraOn'].filter((f) => jsx.includes(`{${f}(`));
+  const hook = ctx.usaTextos ? `  const { ${usados.join(', ')} } = useTextos();\n` : '';
+  const file = `// Generado desde el diseño (index.html) con tools/html2jsx.cjs — ${pendingComment || child.name}\n${imp}export default function ${comp}() {\n${hook}  return (\n${jsx}\n  );\n}\n`;
   // Rutas absolutas a assets: la web tiene más páginas que la home.
   fs.writeFileSync(path.join(outDir, `${comp}.jsx`), file.replace(/(["(])assets\//g, '$1/assets/'));
   summary.push(`${String(n).padStart(2)} ${comp} <${child.name}${child.id ? '#' + child.id : ''}> ${pendingComment}`);

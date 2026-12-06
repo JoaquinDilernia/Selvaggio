@@ -1,3 +1,4 @@
+import { useTextos } from '../textos.js';
 import { useState } from 'react';
 
 // "¿Qué tomás hoy?": las cepas se cargan en el admin (Contenido web → Web nueva).
@@ -9,6 +10,7 @@ const K = { display: 'block', fontFamily: 'Jost, sans-serif', fontWeight: 500, t
 const ITEM = { display: 'flex', gap: 12, alignItems: 'baseline', padding: '12px 0', borderBottom: '1px solid rgba(68,10,51,.15)', fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: 24, color: '#2A0B20' };
 
 export default function MaridajeV2({ maridajes }) {
+  const { t } = useTextos();
   const [sel, setSel] = useState(null); // null: se muestra la primera sin marcar (como el diseño)
   const m = maridajes[sel ?? 0] ?? maridajes[0];
   if (!m) return null;
@@ -16,12 +18,12 @@ export default function MaridajeV2({ maridajes }) {
     <section id="maridaje" style={{ background: '#EFECE2', color: '#3A2A33' }}>
       <div style={{ maxWidth: 1400, margin: '0 auto', padding: '100px 40px', display: 'flex', flexWrap: 'wrap', gap: '50px 70px', alignItems: 'center' }}>
         <div style={{ flex: '1 1 420px', minWidth: 0 }}>
-          <p style={{ margin: 0, fontFamily: 'Jost, sans-serif', fontWeight: 500, textTransform: 'uppercase', fontSize: 12, letterSpacing: '.4em', color: '#B5654E' }}>Maridaje · Tips de la casa</p>
+          <p style={{ margin: 0, fontFamily: 'Jost, sans-serif', fontWeight: 500, textTransform: 'uppercase', fontSize: 12, letterSpacing: '.4em', color: '#B5654E' }}>{t('maridaje.kicker', 'Maridaje · Tips de la casa')}</p>
           <h2 style={{ margin: '16px 0 0', fontWeight: 400 }}>
-            <span style={{ display: 'block', fontFamily: "'Cormorant Garamond', Georgia, serif", fontWeight: 500, fontSize: 'clamp(42px, 4.4vw, 68px)', lineHeight: 1, color: '#440A33' }}>¿Qué tomás hoy?</span>
-            <span style={{ display: 'block', fontFamily: "'Pinyon Script', cursive", fontSize: 'clamp(40px, 4vw, 60px)', lineHeight: 1.2, color: '#B5654E' }}>te decimos con qué</span>
+            <span style={{ display: 'block', fontFamily: "'Cormorant Garamond', Georgia, serif", fontWeight: 500, fontSize: 'clamp(42px, 4.4vw, 68px)', lineHeight: 1, color: '#440A33' }}>{t('maridaje.titulo1', '¿Qué tomás hoy?')}</span>
+            <span style={{ display: 'block', fontFamily: "'Pinyon Script', cursive", fontSize: 'clamp(40px, 4vw, 60px)', lineHeight: 1.2, color: '#B5654E' }}>{t('maridaje.titulo2', 'te decimos con qué')}</span>
           </h2>
-          <p style={{ margin: '16px 0 0', maxWidth: 460, fontSize: 17, lineHeight: 1.75 }}>Elegí una cepa y armá tu tabla perfecta con lo que tenés en nuestras heladeras.</p>
+          <p style={{ margin: '16px 0 0', maxWidth: 460, fontSize: 17, lineHeight: 1.75 }}>{t('maridaje.texto', 'Elegí una cepa y armá tu tabla perfecta con lo que tenés en nuestras heladeras.')}</p>
           <div role="group" aria-label="Elegí una cepa" style={{ marginTop: 26, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {maridajes.map((x, i) => (
               <button key={`${x.nombre}-${i}`} type="button" aria-pressed={sel === i} style={sel === i ? CHIP_ON : CHIP_OFF} onClick={() => setSel(i)}>

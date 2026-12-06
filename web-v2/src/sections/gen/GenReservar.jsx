@@ -1,14 +1,17 @@
 // Generado desde el diseño (index.html) con tools/html2jsx.cjs — 4 · RESERVÁ
+import { useTextos } from '../../textos.js';
+
 export default function GenReservar() {
+  const { t } = useTextos();
   return (
     <section className="res" id="reservar" style={{ background: "#151113", color: "#EDE9E2", borderTop: "1px solid rgba(237,233,226,.12)" }}>
       <div style={{ maxWidth: "1400px", margin: "0 auto", padding: "110px 40px", display: "flex", flexWrap: "wrap", gap: "50px 80px", alignItems: "stretch" }}>
         <div style={{ flex: "1 1 380px", minWidth: "0", display: "flex", flexDirection: "column" }}>
-          <p style={{ margin: "0", fontFamily: "Jost, sans-serif", fontWeight: "500", textTransform: "uppercase", fontSize: "12px", letterSpacing: ".4em", color: "#C9A27E" }}>Reservas</p>
+          <p data-txt="reservar.kicker" style={{ margin: "0", fontFamily: "Jost, sans-serif", fontWeight: "500", textTransform: "uppercase", fontSize: "12px", letterSpacing: ".4em", color: "#C9A27E" }}>{t("reservar.kicker", "Reservas")}</p>
           {' '}
           <h2 style={{ margin: "16px 0 0", fontWeight: "400" }}>
-            <span style={{ display: "block", fontFamily: "'Cormorant Garamond', Georgia, serif", fontWeight: "500", fontSize: "clamp(44px, 4.6vw, 72px)", lineHeight: "1" }}>¿Qué querés</span>
-            <span style={{ display: "block", fontFamily: "'Pinyon Script', cursive", fontSize: "clamp(44px, 4.4vw, 68px)", lineHeight: "1.1", color: "#C9A27E" }}>reservar?</span>
+            <span data-txt="reservar.titulo1" style={{ display: "block", fontFamily: "'Cormorant Garamond', Georgia, serif", fontWeight: "500", fontSize: "clamp(44px, 4.6vw, 72px)", lineHeight: "1" }}>{t("reservar.titulo1", "¿Qué querés")}</span>
+            <span data-txt="reservar.titulo2" style={{ display: "block", fontFamily: "'Pinyon Script', cursive", fontSize: "clamp(44px, 4.4vw, 68px)", lineHeight: "1.1", color: "#C9A27E" }}>{t("reservar.titulo2", "reservar?")}</span>
           </h2>
           {' '}
           <div className="rpic" style={{ position: "relative", marginTop: "34px", flex: "1", minHeight: "340px", overflow: "hidden" }}>
@@ -24,8 +27,8 @@ export default function GenReservar() {
             <span style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontStyle: "italic", fontSize: "22px", color: "#C9A27E" }}>01</span>
             {' '}
             <span>
-              <span className="rname" style={{ display: "block", fontFamily: "'Cormorant Garamond', Georgia, serif", fontWeight: "500", fontSize: "clamp(30px, 3vw, 44px)", lineHeight: "1.05" }}>Una mesa</span>
-              <span style={{ display: "block", marginTop: "8px", maxWidth: "520px", fontSize: "15px", lineHeight: "1.7", color: "#BFB2B8" }}>Para venir a comer al restó. Patio, salón o jardín, martes a domingo desde las 18 hs.</span>
+              <span className="rname" data-txt="reservar.mesa" style={{ display: "block", fontFamily: "'Cormorant Garamond', Georgia, serif", fontWeight: "500", fontSize: "clamp(30px, 3vw, 44px)", lineHeight: "1.05" }}>{t("reservar.mesa", "Una mesa")}</span>
+              <span data-txt="reservar.mesaTexto" style={{ display: "block", marginTop: "8px", maxWidth: "520px", fontSize: "15px", lineHeight: "1.7", color: "#BFB2B8" }}>{t("reservar.mesaTexto", "Para venir a comer al restó. Patio, salón o jardín, martes a domingo desde las 18 hs.")}</span>
             </span>
             {' '}
             <span className="rcta" style={{ fontFamily: "Jost, sans-serif", fontWeight: "500", letterSpacing: ".3em", textTransform: "uppercase", fontSize: "11px", color: "#C9A27E", whiteSpace: "nowrap" }}>Reservar mesa →</span>
@@ -35,8 +38,8 @@ export default function GenReservar() {
             <span style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontStyle: "italic", fontSize: "22px", color: "#C9A27E" }}>02</span>
             {' '}
             <span>
-              <span className="rname" style={{ display: "block", fontFamily: "'Cormorant Garamond', Georgia, serif", fontWeight: "500", fontSize: "clamp(30px, 3vw, 44px)", lineHeight: "1.05" }}>Un evento de la agenda</span>
-              <span style={{ display: "block", marginTop: "8px", maxWidth: "520px", fontSize: "15px", lineHeight: "1.7", color: "#BFB2B8" }}>Sumate a nuestras noches: vinilos y vino, catas guiadas, noches temáticas y más.</span>
+              <span className="rname" data-txt="reservar.evento" style={{ display: "block", fontFamily: "'Cormorant Garamond', Georgia, serif", fontWeight: "500", fontSize: "clamp(30px, 3vw, 44px)", lineHeight: "1.05" }}>{t("reservar.evento", "Un evento de la agenda")}</span>
+              <span data-txt="reservar.eventoTexto" style={{ display: "block", marginTop: "8px", maxWidth: "520px", fontSize: "15px", lineHeight: "1.7", color: "#BFB2B8" }}>{t("reservar.eventoTexto", "Sumate a nuestras noches: vinilos y vino, catas guiadas, noches temáticas y más.")}</span>
             </span>
             {' '}
             <span className="rcta" style={{ fontFamily: "Jost, sans-serif", fontWeight: "500", letterSpacing: ".3em", textTransform: "uppercase", fontSize: "11px", color: "#C9A27E", whiteSpace: "nowrap" }}>Ver agenda →</span>
@@ -46,8 +49,8 @@ export default function GenReservar() {
             <span style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontStyle: "italic", fontSize: "22px", color: "#C9A27E" }}>03</span>
             {' '}
             <span>
-              <span className="rname" style={{ display: "block", fontFamily: "'Cormorant Garamond', Georgia, serif", fontWeight: "500", fontSize: "clamp(30px, 3vw, 44px)", lineHeight: "1.05" }}>La Cava</span>
-              <span style={{ display: "block", marginTop: "8px", maxWidth: "520px", fontSize: "15px", lineHeight: "1.7", color: "#BFB2B8" }}>Salón privado de 10 a 40 personas. $65.000 por persona, todo incluido con vino libre.</span>
+              <span className="rname" data-txt="reservar.cava" style={{ display: "block", fontFamily: "'Cormorant Garamond', Georgia, serif", fontWeight: "500", fontSize: "clamp(30px, 3vw, 44px)", lineHeight: "1.05" }}>{t("reservar.cava", "La Cava")}</span>
+              <span data-txt="reservar.cavaTexto" style={{ display: "block", marginTop: "8px", maxWidth: "520px", fontSize: "15px", lineHeight: "1.7", color: "#BFB2B8" }}>{t("reservar.cavaTexto", "Salón privado de 10 a 40 personas. $65.000 por persona, todo incluido con vino libre.", "Salón privado de {min} a {max} personas. {precio} por persona, todo incluido con vino libre.")}</span>
             </span>
             {' '}
             <span className="rcta" style={{ fontFamily: "Jost, sans-serif", fontWeight: "500", letterSpacing: ".3em", textTransform: "uppercase", fontSize: "11px", color: "#C9A27E", whiteSpace: "nowrap" }}>Reservar La Cava →</span>
@@ -57,8 +60,8 @@ export default function GenReservar() {
             <span style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontStyle: "italic", fontSize: "22px", color: "#C9A27E" }}>04</span>
             {' '}
             <span>
-              <span className="rname" style={{ display: "block", fontFamily: "'Cormorant Garamond', Georgia, serif", fontWeight: "500", fontSize: "clamp(30px, 3vw, 44px)", lineHeight: "1.05" }}>Tu evento a medida</span>
-              <span style={{ display: "block", marginTop: "8px", maxWidth: "520px", fontSize: "15px", lineHeight: "1.7", color: "#BFB2B8" }}>Cumpleaños, aniversario o fin de año, hasta 120 personas. Contanos la idea y el equipo te propone.</span>
+              <span className="rname" data-txt="reservar.medida" style={{ display: "block", fontFamily: "'Cormorant Garamond', Georgia, serif", fontWeight: "500", fontSize: "clamp(30px, 3vw, 44px)", lineHeight: "1.05" }}>{t("reservar.medida", "Tu evento a medida")}</span>
+              <span data-txt="reservar.medidaTexto" style={{ display: "block", marginTop: "8px", maxWidth: "520px", fontSize: "15px", lineHeight: "1.7", color: "#BFB2B8" }}>{t("reservar.medidaTexto", "Cumpleaños, aniversario o fin de año, hasta 120 personas. Contanos la idea y el equipo te propone.")}</span>
             </span>
             {' '}
             <span className="rcta" style={{ fontFamily: "Jost, sans-serif", fontWeight: "500", letterSpacing: ".3em", textTransform: "uppercase", fontSize: "11px", color: "#C9A27E", whiteSpace: "nowrap" }}>Pedir cotización →</span>

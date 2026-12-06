@@ -1,6 +1,7 @@
 import admin from 'firebase-admin';
 import { getDb } from './firebase.service.js';
 import { DOC_WEB_V2, resolverContenido } from './contenidoWeb.js';
+import { CATALOGO_TEXTOS } from './textosWeb.js';
 
 // Contenido de la web que se carga desde el admin de la web actual
 // (galería, prensa) y el formulario de "Trabajá con nosotros". La web v2 lo
@@ -84,5 +85,6 @@ export async function contenidoPublico({ ahora = Date.now(), fresco = false } = 
   ]);
   const data = resolverContenido(web.exists ? web.data() : null, carta.exists ? carta.data() : null);
   cacheContenido = { t: ahora, data };
-  return data;
+  // El admin (pide fresco) recibe además la lista de textos editables.
+  return fresco ? { ...data, catalogoTextos: CATALOGO_TEXTOS } : data;
 }

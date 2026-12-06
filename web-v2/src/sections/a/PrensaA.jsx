@@ -1,3 +1,4 @@
+import { useTextos } from '../../textos.js';
 import { useEffect, useState } from 'react';
 import { api } from '../../api.js';
 
@@ -12,6 +13,7 @@ function fechaLarga(iso) {
 }
 
 export default function PrensaA() {
+  const { t } = useTextos();
   const [notas, setNotas] = useState(null);
 
   useEffect(() => {
@@ -26,8 +28,8 @@ export default function PrensaA() {
     <section id="prensa" className="a-sec a-sec--plum">
       <div className="a-inner">
         <header className="a-head reveal">
-          <p className="a-eyebrow">Prensa</p>
-          <h2 className="a-title">En los medios.</h2>
+          <p className="a-eyebrow">{t('prensa.kicker', 'Prensa')}</p>
+          <h2 className="a-title">{t('prensa.titulo', 'En los medios.')}</h2>
         </header>
         <div className="a-press" aria-busy={!notas}>
           {(notas ?? []).map(n => (

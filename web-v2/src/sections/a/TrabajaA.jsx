@@ -1,3 +1,4 @@
+import { useTextos } from '../../textos.js';
 import { useState } from 'react';
 import { api, EN_PRUEBA } from '../../api.js';
 
@@ -14,6 +15,7 @@ const PUESTOS = [
 const VACIO = { nombre: '', email: '', telefono: '', puesto: '', mensaje: '' };
 
 export default function TrabajaA() {
+  const { t } = useTextos();
   const [form, setForm] = useState(VACIO);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState('');
@@ -40,9 +42,9 @@ export default function TrabajaA() {
     <section id="trabaja" className="a-sec a-sec--dark">
       <div className="a-inner a-inner--narrow">
         <header className="a-head reveal">
-          <p className="a-eyebrow a-eyebrow--light">Sumate al equipo</p>
-          <h2 className="a-title a-title--light">Trabajá con nosotros</h2>
-          <p className="a-lead">Buscamos personas apasionadas por el vino, la gastronomía y la atención al cliente. Si querés ser parte del equipo Selvaggio, dejanos tus datos.</p>
+          <p className="a-eyebrow a-eyebrow--light">{t('trabaja.kicker', 'Sumate al equipo')}</p>
+          <h2 className="a-title a-title--light">{t('trabaja.titulo', 'Trabajá con nosotros')}</h2>
+          <p className="a-lead">{t('trabaja.texto', 'Buscamos personas apasionadas por el vino, la gastronomía y la atención al cliente. Si querés ser parte del equipo Selvaggio, dejanos tus datos.')}</p>
         </header>
 
         {listo ? (

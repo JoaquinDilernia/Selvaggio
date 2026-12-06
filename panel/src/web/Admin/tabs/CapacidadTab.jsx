@@ -14,17 +14,35 @@ const DEFAULT = {
   cavaSena: 100000,
 };
 
+// Extras de La Cava (los mismos ids que server/src/services/reservas.service.js EXTRAS_CAVA).
+// Salen en la web nueva (sección La Cava y formulario de reserva) con este nombre y precio.
+const EXTRAS_DEFAULT = [
+  { id: 'dj', nombre: 'DJ set en vinilo', detalle: '2 horas', precio: 350000, activo: true },
+  { id: 'cata', nombre: 'Cata de vinos guiada', detalle: '3 horas', precio: 250000, activo: true },
+];
+const extrasDe = (lista) => EXTRAS_DEFAULT.map((b) => {
+  const x = (Array.isArray(lista) ? lista : []).find((e) => e?.id === b.id) || {};
+  return { ...b, ...x, precio: String(x.precio ?? b.precio), activo: x.activo !== false };
+});
+
 const aTexto = (c) => Object.fromEntries(Object.entries(c).map(([k, v]) => [k, v == null ? '' : String(v)]));
 
 function CapacidadTab() {
   const [form, setForm] = useState(aTexto(DEFAULT));
+  const [extras, setExtras] = useState(extrasDe(null));
+  const setExtra = (i, k, v) => { setExtras((l) => l.map((x, j) => (j === i ? { ...x, [k]: v } : x))); setAviso(null); };
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [aviso, setAviso] = useState(null);
 
   useEffect(() => {
     getDoc(doc(db, 'selvaggio_configuracion', 'reservas'))
-      .then(snap => { if (snap.exists()) setForm(aTexto({ ...DEFAULT, ...snap.data() })); })
+      .then(snap => {
+        if (!snap.exists()) return;
+        const { extrasCava, ...resto } = snap.data();
+        setForm(aTexto({ ...DEFAULT, ...resto }));
+        setExtras(extrasDe(extrasCava));
+      })
       .catch(err => console.error('Error cargando capacidad:', err))
       .finally(() => setCargando(false));
   }, []);
@@ -40,6 +58,10 @@ function CapacidadTab() {
     if (form.cavaMaximo !== '' && (!entero('cavaMaximo') || n('cavaMaximo') < n('cavaMinimo'))) return 'El máximo de La Cava tiene que ser mayor o igual al mínimo (o dejalo vacío)';
     if (!entero('cavaPrecioPersona')) return 'El precio por persona tiene que ser un número mayor a 0';
     if (!entero('cavaSena')) return 'La seña tiene que ser un número mayor a 0';
+    for (const x of extras) {
+      if (!x.nombre.trim()) return 'Cada extra de La Cava necesita nombre';
+      if (!(Number.isInteger(Number(x.precio)) && Number(x.precio) > 0)) return `El precio de «${x.nombre}» tiene que ser un número mayor a 0`;
+    }
     return null;
   };
 
@@ -55,6 +77,7 @@ function CapacidadTab() {
         cavaMaximo: form.cavaMaximo === '' ? null : Number(form.cavaMaximo),
         cavaPrecioPersona: Number(form.cavaPrecioPersona),
         cavaSena: Number(form.cavaSena),
+        extrasCava: extras.map((x) => ({ id: x.id, nombre: x.nombre.trim(), detalle: x.detalle.trim(), precio: Number(x.precio), activo: x.activo })),
         actualizadoEn: new Date().toISOString(),
       });
       setAviso({ tipo: 'ok', texto: 'Guardado. La web y el bot ya usan los valores nuevos.' });
@@ -126,6 +149,23 @@ function CapacidadTab() {
             <input type="number" min="1" value={form.cavaSena} onChange={set('cavaSena')} />
           </div>
         </div>
+        <p style={{ margin: '18px 0 6px', fontWeight: 600 }}>Extras para sumar a la noche</p>
+        <p style={{ margin: '0 0 10px', fontSize: 13, color: '#777' }}>Se muestran en La Cava de la web nueva y se pueden elegir al reservar. No cambian la seña: se suman al total.</p>
+        {extras.map((x, i) => (
+          <div key={x.id} className="cal-form__row" style={{ alignItems: 'flex-end', opacity: x.activo ? 1 : 0.55 }}>
+            <div className="cal-form__field" style={{ flex: '0 0 auto' }}>
+              <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                <input type="checkbox" checked={x.activo} onChange={(e) => setExtra(i, 'activo', e.target.checked)} /> Se ofrece
+              </label>
+            </div>
+            <div className="cal-form__field"><label>Nombre</label>
+              <input type="text" maxLength={60} value={x.nombre} onChange={(e) => setExtra(i, 'nombre', e.target.value)} /></div>
+            <div className="cal-form__field"><label>Duración</label>
+              <input type="text" maxLength={40} value={x.detalle} onChange={(e) => setExtra(i, 'detalle', e.target.value)} placeholder="Ej: 2 horas" /></div>
+            <div className="cal-form__field"><label>Precio ($)</label>
+              <input type="number" min="1" value={x.precio} onChange={(e) => setExtra(i, 'precio', e.target.value)} /></div>
+          </div>
+        ))}
       </div>
 
       {aviso && (

@@ -15,10 +15,10 @@ const WEB_V2 = 'https://v2.selvaggio.com.ar';
 const absoluta = (u) => (u && u.startsWith('/assets/') ? WEB_V2 + u : u);
 const TIPOS = ['Tinto', 'Tinto liviano', 'Blanco', 'Rosado', 'Burbujas'];
 
-const TABS = [['platos', 'Platos'], ['maridaje', 'Maridaje'], ['contacto', 'Contacto y horarios']];
+const TABS = [['textos', 'Textos'], ['platos', 'Platos'], ['maridaje', 'Maridaje'], ['contacto', 'Contacto y horarios']];
 
 export default function AdminWebV2() {
-  const [tab, setTab] = useState('platos');
+  const [tab, setTab] = useState('textos');
   const [base, setBase] = useState(null); // lo que muestra hoy la web (con lo del diseño donde no hay nada)
   const [guardado, setGuardado] = useState({}); // lo cargado en el admin (doc web_v2)
   const [error, setError] = useState('');
@@ -80,6 +80,11 @@ export default function AdminWebV2() {
           propio={!!guardado.contacto} cartaVisible={guardado.cartaVisible !== false} hayCarta={!!base.carta || guardado.cartaVisible === false}
           onGuardar={(contacto, cartaVisible) => guardar({ contacto, cartaVisible }, 'Contacto guardado')}
           onRestaurar={() => restaurar('contacto', 'Contacto del diseño original')} />
+      )}
+      {tab === 'textos' && (
+        <Textos key={`t-${guardado.textos ? 'g' : 'b'}`} catalogo={base.catalogoTextos || []} inicial={guardado.textos || {}}
+          propio={!!guardado.textos} onGuardar={(textos) => guardar({ textos }, 'Textos guardados')}
+          onRestaurar={() => restaurar('textos', 'Textos del diseño original')} />
       )}
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
     </div>
@@ -263,6 +268,56 @@ function Contacto({ inicial, propio, cartaVisible, hayCarta, onGuardar, onRestau
       {aviso && <p className="atw__auto-aviso">{aviso}</p>}
       <Pie cambios={cambios} guardando={guardando} onGuardar={guardar} propio={propio} onRestaurar={onRestaurar}
         onDescartar={() => { setForm(inicial); setCarta(cartaVisible); setCambios(false); setAviso(''); }} />
+    </div>
+  );
+}
+
+// Textos fijos de la web (títulos, bajadas, botones), sección por sección. Vacío = el del diseño.
+// Los que dicen {precio} {sena} {min} {max} se completan solos con Gestión → Capacidad.
+function Textos({ catalogo, inicial, propio, onGuardar, onRestaurar }) {
+  const secciones = [...new Set(catalogo.map((x) => x.s))];
+  const [sec, setSec] = useState(secciones[0]);
+  const [vals, setVals] = useState(() => Object.fromEntries(catalogo.map((x) => [x.k, inicial[x.k] || ''])));
+  const [cambios, setCambios] = useState(false);
+  const [guardando, setGuardando] = useState(false);
+  const set = (k, v) => { setVals((o) => ({ ...o, [k]: v })); setCambios(true); };
+  const editados = (s) => catalogo.filter((x) => x.s === s && vals[x.k].trim()).length;
+
+  async function guardar() {
+    setGuardando(true);
+    if (await onGuardar(Object.fromEntries(catalogo.map((x) => [x.k, vals[x.k].trim()])))) setCambios(false);
+    setGuardando(false);
+  }
+
+  if (!catalogo.length) return <p className="atw__auto-aviso">El servidor todavía no tiene la lista de textos. Probá en un minuto.</p>;
+  return (
+    <div>
+      <p className="atw__auto-ayuda">
+        Títulos, textos y botones de cada sección. Lo que dejes vacío muestra el texto original (el gris).
+        En La Cava y Reservas podés escribir <b>{'{precio}'}</b>, <b>{'{sena}'}</b>, <b>{'{min}'}</b> y <b>{'{max}'}</b>: se completan solos con lo de Gestión → Capacidad.
+      </p>
+      <div className="atw__subtabs" style={{ flexWrap: 'wrap' }}>
+        {secciones.map((s) => (
+          <button key={s} type="button" className={`atw__stab${sec === s ? ' atw__stab--on' : ''}`} onClick={() => setSec(s)}>
+            {s}{editados(s) ? ` · ${editados(s)}` : ''}
+          </button>
+        ))}
+      </div>
+      <div className="atw__form" style={{ maxWidth: 760 }}>
+        {catalogo.filter((x) => x.s === sec).map((x) => (
+          <div key={x.k} className="atw__form-group">
+            <label style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+              <span>{x.l}</span>
+              {vals[x.k] && <button type="button" className="atw__ing-edit" onClick={() => set(x.k, '')}>Volver al original</button>}
+            </label>
+            {x.d.length > 70
+              ? <textarea rows={3} maxLength={400} value={vals[x.k]} placeholder={x.d} onChange={(e) => set(x.k, e.target.value)} />
+              : <input type="text" maxLength={400} value={vals[x.k]} placeholder={x.d} onChange={(e) => set(x.k, e.target.value)} />}
+          </div>
+        ))}
+      </div>
+      <Pie cambios={cambios} guardando={guardando} onGuardar={guardar} propio={propio} onRestaurar={onRestaurar}
+        onDescartar={() => { setVals(Object.fromEntries(catalogo.map((x) => [x.k, inicial[x.k] || '']))); setCambios(false); }} />
     </div>
   );
 }
