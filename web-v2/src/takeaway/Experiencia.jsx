@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { PREGUNTAS, armarPedido } from './armado.js';
 
 /**
- * "Experiencia a medida": 4 preguntas, una por pantalla, y el pedido queda
+ * "Experiencia a medida": 5 preguntas, una por pantalla, y el pedido queda
  * armado en el carrito ("Tu pedido armado"), donde se puede editar.
  */
 export default function Experiencia({ catalogo, reinicio, onArmado }) {
@@ -36,7 +36,7 @@ export default function Experiencia({ catalogo, reinicio, onArmado }) {
     <section className="ta-sec-block ta-con" id="a-medida" aria-labelledby="ta-con-h">
       <p className="ta-num" aria-hidden="true">✦</p>
       <h2 className="ta-h2" id="ta-con-h">Experiencia <span className="ta-script">a medida</span></h2>
-      <p className="ta-lead">Respondé 4 preguntas y te armamos el pedido. Después lo podés editar.</p>
+      <p className="ta-lead">Respondé 5 preguntas y te armamos el pedido. Después lo podés editar.</p>
 
       <div className="ta-paso">
         <span className="ta-k">Paso {paso + 1} de {total}</span>
