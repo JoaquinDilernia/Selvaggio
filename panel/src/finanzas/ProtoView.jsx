@@ -12,6 +12,9 @@ export default function ProtoView({ v }) {
       <div style={{"maxWidth":"1360px","margin":"0 auto","padding":"28px 32px 56px","boxSizing":"border-box","display":"flex","flexDirection":"column","gap":"20px"}}>
         <header style={{"display":"flex","flexWrap":"wrap","alignItems":"center","justifyContent":"space-between","gap":"16px"}}>
           <div style={{"display":"flex","alignItems":"center","gap":"14px"}}>
+            <button type="button" onClick={v.volver} aria-label="Volver al panel" style={{"height":"44px","padding":"0 16px","borderRadius":"10px","border":"1px solid #45382c","background":"#1e1814","color":"#f3ece1","fontSize":"13px","fontWeight":"500","cursor":"pointer","whiteSpace":"nowrap"}}>
+              {"← Volver al panel"}
+            </button>
             <button type="button" onClick={v.volver} title="Volver al inicio del panel" style={{"padding":"0","border":"none","background":"transparent","cursor":"pointer"}}>
               <img src={logo} alt="Selvaggio · volver al inicio" style={{"height":"58px","width":"auto","display":"block"}} />
             </button>
