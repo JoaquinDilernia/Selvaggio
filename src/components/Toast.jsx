@@ -56,7 +56,11 @@ export const useToast = () => {
   return context;
 };
 
-function Toast({ toast, onClose }) {
+// Acepta las dos formas de uso: <Toast toast={{ id, message, type }} /> (ToastProvider)
+// y <Toast message type onClose /> (formularios). Antes la segunda rompía la
+// página entera (toast undefined → pantalla en blanco al mostrar un aviso).
+function Toast({ toast: t, message, type, onClose }) {
+  const toast = t ?? { id: 0, message, type: type || 'info' };
   const icons = {
     success: '✓',
     error: '✕',
