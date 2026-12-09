@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { filasInvitaciones, filasCava, filasMesas, descargarExcel } from './exportarReservas';
 import { collection, getDocs, addDoc, deleteDoc, doc, updateDoc } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import './AdminReservas.css';
@@ -243,12 +244,25 @@ function AdminReservas() {
   const esDelBot = (r) => r.origen === 'bot' || String(r.comentarios || '').startsWith(MARCA_BOT);
   const sinMarca = (c) => String(c || '').replace(MARCA_BOT, '').replace(/^\s*·\s*/, '');
 
+  async function exportar() {
+    const hoy = new Date().toISOString().slice(0, 10);
+    const sufijo = mostrarArchivadas ? 'con-historial' : 'activas';
+    try {
+      if (activeTab === 'influencers') await descargarExcel(filasInvitaciones(filtrar(invitaciones)), 'Invitaciones', `invitaciones-${sufijo}-${hoy}.xlsx`);
+      else if (activeTab === 'cava') await descargarExcel(filasCava(filtrar(reservasCava)), 'Cava', `cava-${sufijo}-${hoy}.xlsx`);
+      else await descargarExcel(filasMesas(filtrar(reservasMesas), esDelBot), 'Mesas', `mesas-${sufijo}-${hoy}.xlsx`);
+    } catch {
+      setToast({ message: 'No se pudo generar el Excel', type: 'error' });
+    }
+  }
+
   return (
     <div className="ar">
       <div className="ar__header">
         <h2 className="ar__title">Reservas</h2>
         <div className="ar__actions">
           <button onClick={() => fetchData()} className="ar__btn-refresh">↻ Actualizar</button>
+          <button onClick={exportar} className="ar__btn-refresh" disabled={loading} title="Descarga en Excel lo que se ve en esta pestaña (tildá Archivadas para incluir el historial)">⬇ Descargar Excel</button>
           <label className="ar__check">
             <input type="checkbox" checked={mostrarArchivadas} onChange={(e) => setMostrarArchivadas(e.target.checked)} />
             <span>Archivadas</span>
