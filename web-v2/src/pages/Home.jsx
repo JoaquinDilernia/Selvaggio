@@ -11,6 +11,9 @@ import GenPresuModal from '../sections/gen/GenPresuModal.jsx';
 import GenFooter from '../sections/gen/GenFooter15.jsx';
 import { initMaridaje, initPresupuesto } from '../legacy/disenoScripts.js';
 import ReservaModal from '../reservas/ReservaModal.jsx';
+import EventosV2 from '../eventos/EventosV2.jsx';
+import { agruparEventos } from '../eventos/fechas.js';
+import { api } from '../api.js';
 // Propuesta A (web actual): Cómo funciona, Galería, Prensa y Trabajá con nosotros.
 import ComoA from '../sections/a/ComoA.jsx';
 import GaleriaA from '../sections/a/GaleriaA.jsx';
@@ -35,6 +38,8 @@ export default function Home() {
   const raiz = useRef(null);
   const [intro, setIntro] = useState(() => !introYaVista());
   const [reserva, setReserva] = useState(null); // 'mesa' | 'evento' | 'cava' | null
+  const [eventoElegido, setEventoElegido] = useState('');
+  const [eventos, setEventos] = useState(null);
   const contenido = useContenido();
 
   // Bienvenida animada: se va sola (5,3 s) o con "Saltear".
@@ -61,7 +66,21 @@ export default function Home() {
     if (v) { v.muted = true; v.play()?.catch(() => {}); }
   }, []);
 
-  const cerrarReserva = useCallback(() => setReserva(null), []);
+  // Agenda: la sección Eventos y la foto de "Un evento de la agenda" en Reservas
+  // (el flyer del próximo evento; si no hay, queda la foto del diseño).
+  useEffect(() => {
+    let vivo = true;
+    api.eventos().then(r => { if (vivo) setEventos(r.eventos ?? []); }).catch(() => { if (vivo) setEventos([]); });
+    return () => { vivo = false; };
+  }, []);
+  useEffect(() => {
+    const prox = agruparEventos(eventos).find(e => e.imagen);
+    const img = raiz.current?.querySelector('#reservar .rimg2');
+    if (prox && img) img.src = prox.imagen;
+  }, [eventos]);
+
+  const cerrarReserva = useCallback(() => { setReserva(null); setEventoElegido(''); }, []);
+  const reservarEvento = useCallback((id) => { setEventoElegido(id); setReserva('evento'); }, []);
 
   // Clicks del diseño que ahora van a la app.
   function onClick(e) {
@@ -81,6 +100,7 @@ export default function Home() {
       <GenInicio />
       <ComoA />
       <GenCava />
+      <EventosV2 eventos={eventos} onReservar={reservarEvento} />
       <GenReservar />
       <GaleriaA />
       {contenido ? <PlatosV2 platos={contenido.platos} carta={contenido.carta} /> : <GenPlatos />}
@@ -90,7 +110,7 @@ export default function Home() {
       <TrabajaA />
       <GenPresuModal />
       {contenido ? <FooterV2 contacto={contenido.contacto} /> : <GenFooter />}
-      {reserva && <ReservaModal tipo={reserva} onClose={cerrarReserva} />}
+      {reserva && <ReservaModal tipo={reserva} eventoInicial={eventoElegido} onClose={cerrarReserva} />}
     </div>
   );
 }

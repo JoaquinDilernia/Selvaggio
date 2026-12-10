@@ -12,11 +12,11 @@ export default function GenCava() {
             {' '}
             <h2 style={{ margin: "14px 0 0", fontWeight: "400" }}>
               <span data-txt="cava.titulo1" style={{ display: "block", fontFamily: "'Cormorant Garamond', Georgia, serif", fontWeight: "500", fontSize: "clamp(56px, 6vw, 96px)", lineHeight: ".95" }}>{t("cava.titulo1", "La Cava")}</span>
-              {' '}
-              <span data-txt="cava.titulo2" style={{ display: "block", fontFamily: "'Pinyon Script', cursive", fontSize: "clamp(36px, 3.6vw, 54px)", color: "#E2B8A6" }}>{t("cava.titulo2", "toda para ustedes")}</span>
             </h2>
             {' '}
-            <p data-txt="cava.texto" style={{ margin: "18px 0 0", maxWidth: "470px", fontSize: "17px", lineHeight: "1.75", color: "#E7DDE2" }}>{t("cava.texto", "Un salón privado con mesa larga de madera, rodeado de vinos. Ideal para cumpleaños, cenas de equipo o tu fin de año.")}</p>
+            <p data-txt="cava.texto" style={{ margin: "18px 0 0", maxWidth: "470px", fontSize: "17px", lineHeight: "1.75", color: "#E7DDE2" }}>{t("cava.texto", "Un espacio exclusivo para hasta 40 personas. Ideal para cumpleaños, despedidas, reuniones corporativas o cualquier celebración que merezca un ambiente diferente.")}</p>
+            {' '}
+            <p data-txt="cava.texto2" style={{ margin: "12px 0 0", maxWidth: "470px", fontSize: "17px", lineHeight: "1.75", color: "#E7DDE2" }}>{t("cava.texto2", "Carta privada, atención personalizada y una ambientación pensada para hacer de cada evento algo único e irrepetible.")}</p>
             {' '}
             <div style={{ marginTop: "24px", display: "flex", alignItems: "baseline", gap: "12px" }}>
               <span data-txt="cava.precio" style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: "52px", lineHeight: "1", color: "#FFFFFF" }}>{t("cava.precio", "$65.000", "{precio}")}</span>
@@ -26,7 +26,7 @@ export default function GenCava() {
             <ul style={{ listStyle: "none", margin: "14px 0 0", padding: "0", borderTop: "1px solid rgba(237,233,226,.15)" }}>
               <li style={{ display: "flex", gap: "12px", alignItems: "baseline", padding: "11px 0", borderBottom: "1px solid rgba(237,233,226,.15)", fontSize: "16px", color: "#E7DDE2" }}>
                 <span aria-hidden="true" style={{ color: "#C9A27E" }}>✦</span>
-                <span data-txt="cava.item1">{t("cava.item1", "Todo incluido: comida, vino libre y agua")}</span>
+                <span data-txt="cava.item1">{t("cava.item1", "Todo incluido: comida, maridaje y agua")}</span>
               </li>
               <li style={{ display: "flex", gap: "12px", alignItems: "baseline", padding: "11px 0", borderBottom: "1px solid rgba(237,233,226,.15)", fontSize: "16px", color: "#E7DDE2" }}>
                 <span aria-hidden="true" style={{ color: "#C9A27E" }}>✦</span>
@@ -34,11 +34,11 @@ export default function GenCava() {
               </li>
               <li style={{ display: "flex", gap: "12px", alignItems: "baseline", padding: "11px 0", borderBottom: "1px solid rgba(237,233,226,.15)", fontSize: "16px", color: "#E7DDE2" }}>
                 <span aria-hidden="true" style={{ color: "#C9A27E" }}>✦</span>
-                <span data-txt="cava.item3">{t("cava.item3", "De 10 a 40 personas", "De {min} a {max} personas")}</span>
+                <span data-txt="cava.item3">{t("cava.item3", "Para 10 a 40 personas")}</span>
               </li>
               <li style={{ display: "flex", gap: "12px", alignItems: "baseline", padding: "11px 0", borderBottom: "1px solid rgba(237,233,226,.15)", fontSize: "16px", color: "#E7DDE2" }}>
                 <span aria-hidden="true" style={{ color: "#C9A27E" }}>✦</span>
-                <span data-txt="cava.item4">{t("cava.item4", "Ingreso de 19 a 22 hs · maridaje libre hasta las 00 hs")}</span>
+                <span data-txt="cava.item4">{t("cava.item4", "Ingreso de 19 a 22 hs · maridaje incluido hasta las 00 hs")}</span>
               </li>
               <li style={{ display: "flex", gap: "12px", alignItems: "baseline", padding: "11px 0", borderBottom: "1px solid rgba(237,233,226,.15)", fontSize: "16px", color: "#E7DDE2" }}>
                 <span aria-hidden="true" style={{ color: "#C9A27E" }}>✦</span>

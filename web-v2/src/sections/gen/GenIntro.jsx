@@ -30,8 +30,6 @@ export default function GenIntro() {
             <line x1="-20" y1="96" x2="20" y2="96" stroke="#EDE9E2" strokeWidth="1.2" />
           </g>
         </svg>
-        {' '}
-        <p className="intro-hi" style={{ margin: "30px 0 0", fontFamily: "Jost, sans-serif", fontWeight: "500", fontSize: "12px", letterSpacing: ".5em", textTransform: "uppercase", color: "#EDE9E2", paddingLeft: ".5em" }}>Bienvenidos</p>
       </div>
       {' '}
       <button id="skip" style={{ position: "absolute", right: "22px", top: "18px", background: "none", border: "0", padding: "10px", color: "#9C8F95", fontFamily: "Jost, sans-serif", fontSize: "12px", letterSpacing: ".2em", textTransform: "uppercase", cursor: "pointer" }}>Saltear</button>

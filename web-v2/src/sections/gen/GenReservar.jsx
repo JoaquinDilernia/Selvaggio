@@ -16,7 +16,7 @@ export default function GenReservar() {
           {' '}
           <div className="rpic" style={{ position: "relative", marginTop: "34px", flex: "1", minHeight: "340px", overflow: "hidden" }}>
             <img className="rimg rimg1" src="/assets/n-patio.jpg" alt="El patio de noche con luces" style={{ position: "absolute", inset: "0", width: "100%", height: "100%", objectFit: "cover" }} />
-            <img className="rimg rimg2" src="/assets/n-salmon.jpg" alt="Plato del menú de pasos" style={{ position: "absolute", inset: "0", width: "100%", height: "100%", objectFit: "cover" }} />
+            <img className="rimg rimg2" src="/assets/n-salmon.jpg" alt="Un evento de la agenda de Selvaggio" style={{ position: "absolute", inset: "0", width: "100%", height: "100%", objectFit: "cover" }} />
             <img className="rimg rimg3" src="/assets/cava-table.jpg" alt="La mesa de madera de La Cava" style={{ position: "absolute", inset: "0", width: "100%", height: "100%", objectFit: "cover" }} />
             <img className="rimg rimg4" src="/assets/n-mirrors.jpg" alt="Rincón del salón con espejos dorados" style={{ position: "absolute", inset: "0", width: "100%", height: "100%", objectFit: "cover" }} />
           </div>
@@ -27,8 +27,9 @@ export default function GenReservar() {
             <span style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontStyle: "italic", fontSize: "22px", color: "#C9A27E" }}>01</span>
             {' '}
             <span>
-              <span className="rname" data-txt="reservar.mesa" style={{ display: "block", fontFamily: "'Cormorant Garamond', Georgia, serif", fontWeight: "500", fontSize: "clamp(30px, 3vw, 44px)", lineHeight: "1.05" }}>{t("reservar.mesa", "Una mesa")}</span>
-              <span data-txt="reservar.mesaTexto" style={{ display: "block", marginTop: "8px", maxWidth: "520px", fontSize: "15px", lineHeight: "1.7", color: "#BFB2B8" }}>{t("reservar.mesaTexto", "Para venir a comer al restó. Patio, salón o jardín, martes a domingo desde las 18 hs.")}</span>
+              <span className="rname" data-txt="reservar.mesa" style={{ display: "block", fontFamily: "'Cormorant Garamond', Georgia, serif", fontWeight: "500", fontSize: "clamp(30px, 3vw, 44px)", lineHeight: "1.05" }}>{t("reservar.mesa", "Experiencia Selvaggio")}</span>
+              <span data-txt="reservar.mesaTexto" style={{ display: "block", marginTop: "8px", maxWidth: "520px", fontSize: "15px", lineHeight: "1.7", color: "#BFB2B8" }}>{t("reservar.mesaTexto", "Descubrí una forma diferente de disfrutar el vino y la gastronomía. Elegí tu mesa y compartí un momento especial en nuestro living, pérgola o jardín.")}</span>
+              <span data-txt="reservar.mesaHorario" style={{ display: "block", marginTop: "6px", maxWidth: "520px", fontSize: "15px", lineHeight: "1.7", color: "#C9A27E" }}>{t("reservar.mesaHorario", "Martes a domingo desde las 18 hs.")}</span>
             </span>
             {' '}
             <span className="rcta" style={{ fontFamily: "Jost, sans-serif", fontWeight: "500", letterSpacing: ".3em", textTransform: "uppercase", fontSize: "11px", color: "#C9A27E", whiteSpace: "nowrap" }}>Reservar mesa →</span>
@@ -50,7 +51,7 @@ export default function GenReservar() {
             {' '}
             <span>
               <span className="rname" data-txt="reservar.cava" style={{ display: "block", fontFamily: "'Cormorant Garamond', Georgia, serif", fontWeight: "500", fontSize: "clamp(30px, 3vw, 44px)", lineHeight: "1.05" }}>{t("reservar.cava", "La Cava")}</span>
-              <span data-txt="reservar.cavaTexto" style={{ display: "block", marginTop: "8px", maxWidth: "520px", fontSize: "15px", lineHeight: "1.7", color: "#BFB2B8" }}>{t("reservar.cavaTexto", "Salón privado de 10 a 40 personas. $65.000 por persona, todo incluido con vino libre.", "Salón privado de {min} a {max} personas. {precio} por persona, todo incluido con vino libre.")}</span>
+              <span data-txt="reservar.cavaTexto" style={{ display: "block", marginTop: "8px", maxWidth: "520px", fontSize: "15px", lineHeight: "1.7", color: "#BFB2B8" }}>{t("reservar.cavaTexto", "Salón privado para 10 a 40 personas. Todo incluido.")}</span>
             </span>
             {' '}
             <span className="rcta" style={{ fontFamily: "Jost, sans-serif", fontWeight: "500", letterSpacing: ".3em", textTransform: "uppercase", fontSize: "11px", color: "#C9A27E", whiteSpace: "nowrap" }}>Reservar La Cava →</span>
@@ -61,10 +62,10 @@ export default function GenReservar() {
             {' '}
             <span>
               <span className="rname" data-txt="reservar.medida" style={{ display: "block", fontFamily: "'Cormorant Garamond', Georgia, serif", fontWeight: "500", fontSize: "clamp(30px, 3vw, 44px)", lineHeight: "1.05" }}>{t("reservar.medida", "Tu evento a medida")}</span>
-              <span data-txt="reservar.medidaTexto" style={{ display: "block", marginTop: "8px", maxWidth: "520px", fontSize: "15px", lineHeight: "1.7", color: "#BFB2B8" }}>{t("reservar.medidaTexto", "Cumpleaños, aniversario o fin de año, hasta 120 personas. Contanos la idea y el equipo te propone.")}</span>
+              <span data-txt="reservar.medidaTexto" style={{ display: "block", marginTop: "8px", maxWidth: "520px", fontSize: "15px", lineHeight: "1.7", color: "#BFB2B8" }}>{t("reservar.medidaTexto", "Celebrá cumpleaños, aniversarios o encuentros corporativos con una experiencia gastronómica premium, espacios exclusivos y propuestas personalizadas.")}</span>
             </span>
             {' '}
-            <span className="rcta" style={{ fontFamily: "Jost, sans-serif", fontWeight: "500", letterSpacing: ".3em", textTransform: "uppercase", fontSize: "11px", color: "#C9A27E", whiteSpace: "nowrap" }}>Pedir cotización →</span>
+            <span className="rcta" style={{ fontFamily: "Jost, sans-serif", fontWeight: "500", letterSpacing: ".3em", textTransform: "uppercase", fontSize: "11px", color: "#C9A27E", whiteSpace: "nowrap" }}>Cotizá tu evento →</span>
           </a>
         </div>
       </div>

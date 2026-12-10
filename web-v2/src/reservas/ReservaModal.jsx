@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, pesos, EN_PRUEBA, waLink } from '../api.js';
+import { fechaLarga, rangoHora } from '../eventos/fechas.js';
 
 // Formulario de reservas del diseño (initReserva) en React, conectado al
 // sistema: mesas con cupo real, eventos de la agenda del admin y La Cava con
@@ -29,7 +30,6 @@ const MAX_ARCHIVO = 10 * 1024 * 1024;
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const deIso = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 const larga = (s) => { const d = deIso(s); return `${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}`; };
-const corta = (s) => { const d = deIso(s); return `${DIAS[d.getDay()].slice(0, 3)} ${d.getDate()}/${d.getMonth() + 1}`; };
 const hoyIso = () => iso(new Date());
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -119,7 +119,7 @@ function Calendario({ fecha, onElegir, mes, setMes, tomadas = new Set(), cava = 
   );
 }
 
-export default function ReservaModal({ tipo: tipoInicial = 'mesa', onClose }) {
+export default function ReservaModal({ tipo: tipoInicial = 'mesa', eventoInicial = '', onClose }) {
   const [tipo, setTipo] = useState(tipoInicial);
   const [cfg, setCfg] = useState(null);
   const [eventos, setEventos] = useState(null);
@@ -130,7 +130,7 @@ export default function ReservaModal({ tipo: tipoInicial = 'mesa', onClose }) {
   const [mes, setMes] = useState(() => { const h = new Date(); return new Date(h.getFullYear(), h.getMonth(), 1); });
   const [hora, setHora] = useState('');
   const [zona, setZona] = useState('');
-  const [evId, setEvId] = useState('');
+  const [evId, setEvId] = useState(eventoInicial);
   const [torta, setTorta] = useState(false);
   const [extras, setExtras] = useState([]);
   const [notas, setNotas] = useState('');
@@ -373,7 +373,7 @@ export default function ReservaModal({ tipo: tipoInicial = 'mesa', onClose }) {
                           : e.esPago === false ? 'Gratis · reservá tu lugar' : '';
                         const cuerpo = (
                           <>
-                            <span className="rv-evd">{corta(e.fecha)}{e.horaInicio ? ` · ${e.horaInicio} hs` : ''}</span>
+                            <span className="rv-evd">{fechaLarga(e.fecha)}{e.horaInicio ? ` · ${rangoHora(e.horaInicio, e.horaFin)}` : ''}</span>
                             <span className="rv-evn">{e.titulo}</span>
                             {e.descripcion && <span className="rv-evp rv-evp--clip">{e.descripcion}</span>}
                             {precio && <span className="rv-evprice">{precio}</span>}

@@ -22,6 +22,8 @@ export default function GenInicio() {
             {' '}
             <a className="navlink" href="#cava">La Cava</a>
             {' '}
+            <a className="navlink" href="#eventos">Eventos</a>
+            {' '}
             <a className="navlink" href="#reservar">Reservas</a>
             {' '}
             <a className="navlink" href="#galeria">Galería</a>

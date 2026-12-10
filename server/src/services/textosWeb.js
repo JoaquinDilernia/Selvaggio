@@ -88,16 +88,16 @@ export const CATALOGO_TEXTOS = [
     "d": "La Cava"
   },
   {
-    "k": "cava.titulo2",
-    "s": "La Cava",
-    "l": "Título (cursiva)",
-    "d": "toda para ustedes"
-  },
-  {
     "k": "cava.texto",
     "s": "La Cava",
-    "l": "Texto",
-    "d": "Un salón privado con mesa larga de madera, rodeado de vinos. Ideal para cumpleaños, cenas de equipo o tu fin de año."
+    "l": "Texto (primer párrafo)",
+    "d": "Un espacio exclusivo para hasta 40 personas. Ideal para cumpleaños, despedidas, reuniones corporativas o cualquier celebración que merezca un ambiente diferente."
+  },
+  {
+    "k": "cava.texto2",
+    "s": "La Cava",
+    "l": "Texto (segundo párrafo)",
+    "d": "Carta privada, atención personalizada y una ambientación pensada para hacer de cada evento algo único e irrepetible."
   },
   {
     "k": "cava.precio",
@@ -116,7 +116,7 @@ export const CATALOGO_TEXTOS = [
     "k": "cava.item1",
     "s": "La Cava",
     "l": "Punto 1",
-    "d": "Todo incluido: comida, vino libre y agua"
+    "d": "Todo incluido: comida, maridaje y agua"
   },
   {
     "k": "cava.item2",
@@ -128,14 +128,13 @@ export const CATALOGO_TEXTOS = [
     "k": "cava.item3",
     "s": "La Cava",
     "l": "Punto 3",
-    "d": "De {min} a {max} personas",
-    "vars": true
+    "d": "Para 10 a 40 personas"
   },
   {
     "k": "cava.item4",
     "s": "La Cava",
     "l": "Punto 4",
-    "d": "Ingreso de 19 a 22 hs · maridaje libre hasta las 00 hs"
+    "d": "Ingreso de 19 a 22 hs · maridaje incluido hasta las 00 hs"
   },
   {
     "k": "cava.item5",
@@ -190,13 +189,19 @@ export const CATALOGO_TEXTOS = [
     "k": "reservar.mesa",
     "s": "Reservas",
     "l": "Mesa · nombre",
-    "d": "Una mesa"
+    "d": "Experiencia Selvaggio"
   },
   {
     "k": "reservar.mesaTexto",
     "s": "Reservas",
     "l": "Mesa · texto",
-    "d": "Para venir a comer al restó. Patio, salón o jardín, martes a domingo desde las 18 hs."
+    "d": "Descubrí una forma diferente de disfrutar el vino y la gastronomía. Elegí tu mesa y compartí un momento especial en nuestro living, pérgola o jardín."
+  },
+  {
+    "k": "reservar.mesaHorario",
+    "s": "Reservas",
+    "l": "Mesa · días y horario",
+    "d": "Martes a domingo desde las 18 hs."
   },
   {
     "k": "reservar.evento",
@@ -220,8 +225,7 @@ export const CATALOGO_TEXTOS = [
     "k": "reservar.cavaTexto",
     "s": "Reservas",
     "l": "La Cava · texto",
-    "d": "Salón privado de {min} a {max} personas. {precio} por persona, todo incluido con vino libre.",
-    "vars": true
+    "d": "Salón privado para 10 a 40 personas. Todo incluido."
   },
   {
     "k": "reservar.medida",
@@ -233,7 +237,31 @@ export const CATALOGO_TEXTOS = [
     "k": "reservar.medidaTexto",
     "s": "Reservas",
     "l": "A medida · texto",
-    "d": "Cumpleaños, aniversario o fin de año, hasta 120 personas. Contanos la idea y el equipo te propone."
+    "d": "Celebrá cumpleaños, aniversarios o encuentros corporativos con una experiencia gastronómica premium, espacios exclusivos y propuestas personalizadas."
+  },
+  {
+    "k": "eventos.kicker",
+    "s": "Eventos",
+    "l": "Volanta",
+    "d": "Agenda"
+  },
+  {
+    "k": "eventos.titulo1",
+    "s": "Eventos",
+    "l": "Título",
+    "d": "Próximos eventos"
+  },
+  {
+    "k": "eventos.titulo2",
+    "s": "Eventos",
+    "l": "Título (cursiva)",
+    "d": "noches para compartir"
+  },
+  {
+    "k": "eventos.texto",
+    "s": "Eventos",
+    "l": "Texto",
+    "d": "Catas, menús de pasos, música y noches temáticas. Tocá un evento para ver el flyer y reservar tu lugar."
   },
   {
     "k": "galeria.kicker",

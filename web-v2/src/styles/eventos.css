@@ -1,0 +1,69 @@
+/* Sección Eventos (agenda) — paleta v2: bordó #440A33, crema #EFECE2, terracota #B5654E */
+.ev-sec{background:#EFECE2;color:#3A2A33;padding:110px 0;scroll-margin-top:20px}
+.ev-inner{max-width:1400px;margin:0 auto;padding:0 40px}
+.ev-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:18px 60px;margin-bottom:48px}
+.ev-kicker{margin:0;font-family:Jost,sans-serif;font-weight:500;font-size:13px;letter-spacing:.4em;text-transform:uppercase;color:#B5654E}
+.ev-title{margin:14px 0 0;font-weight:400;color:#440A33}
+.ev-title span{display:block;font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;font-size:clamp(44px,4.6vw,72px);line-height:1}
+.ev-title .ev-title__script{font-family:'Pinyon Script',cursive;font-weight:400;font-size:clamp(34px,3.4vw,52px);line-height:1.2;color:#B5654E}
+.ev-lead{margin:0;max-width:440px;font-size:16px;line-height:1.7;color:#5A4651}
+.ev-vacio{margin:0;font-size:17px;color:#5A4651}
+
+.ev-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:26px}
+.ev-card{display:flex;flex-direction:column;padding:0;border:0;background:#FBF8F2;text-align:left;cursor:pointer;color:inherit;font:inherit;transition:transform .6s cubic-bezier(.2,.7,.2,1),box-shadow .6s ease}
+.ev-card:hover{transform:translateY(-6px);box-shadow:0 24px 50px rgba(68,10,51,.18)}
+.ev-card:focus-visible{outline:2px solid #440A33;outline-offset:3px}
+.ev-card__img{position:relative;display:block;aspect-ratio:4/5;background:#D9D2C4;overflow:hidden}
+.ev-card__img img{width:100%;height:100%;object-fit:cover;display:block;transition:transform 1.2s cubic-bezier(.2,.7,.2,1)}
+.ev-card:hover .ev-card__img img{transform:scale(1.05)}
+.ev-card__sinimg{display:flex;align-items:center;justify-content:center;height:100%;padding:24px;text-align:center;font-family:'Cormorant Garamond',Georgia,serif;font-size:34px;color:#440A33}
+.ev-card__img .ev-ficha{position:absolute;top:14px;left:14px}
+.ev-card__body{display:flex;flex-direction:column;gap:6px;padding:20px 22px 24px}
+.ev-card__titulo{font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:28px;line-height:1.05;color:#440A33}
+.ev-card__cuando{font-family:Jost,sans-serif;font-weight:500;font-size:13px;letter-spacing:.06em;color:#3A2A33}
+.ev-card__mas{font-family:Jost,sans-serif;font-size:12px;letter-spacing:.06em;color:#B5654E}
+.ev-card__precio{font-size:15px;color:#5A4651}
+.ev-card__cta{margin-top:8px;font-family:Jost,sans-serif;font-weight:500;font-size:11px;letter-spacing:.26em;text-transform:uppercase;color:#440A33}
+
+/* Ficha de fecha: día / número grande / mes */
+.ev-ficha{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-width:64px;padding:8px 10px 9px;background:#440A33;color:#EFECE2;line-height:1;box-shadow:0 6px 18px rgba(21,17,19,.25)}
+.ev-ficha__dia,.ev-ficha__mes{font-family:Jost,sans-serif;font-weight:500;font-size:10px;letter-spacing:.24em;text-transform:uppercase}
+.ev-ficha__dia{color:#E2B8A6}
+.ev-ficha__num{margin:4px 0 3px;font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:34px}
+.ev-ficha--chica{min-width:52px;padding:6px 8px 7px}
+.ev-ficha--chica .ev-ficha__num{font-size:26px}
+
+/* Detalle (flyer ampliado) */
+.ev-modal{position:fixed;inset:0;z-index:210;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(21,17,19,.88)}
+.ev-modal__caja{position:relative;display:flex;width:min(1080px,100%);max-height:calc(100vh - 48px);background:#FBF8F2;overflow:hidden}
+.ev-modal__cerrar{position:absolute;top:12px;right:12px;z-index:2;width:44px;height:44px;border:1px solid rgba(68,10,51,.25);background:#FBF8F2;color:#440A33;font-size:18px;cursor:pointer}
+.ev-modal__flyer{flex:1 1 52%;min-width:0;display:flex;align-items:center;justify-content:center;background:#151113}
+.ev-modal__flyer img{display:block;max-width:100%;max-height:calc(100vh - 48px);object-fit:contain}
+.ev-modal__sinflyer{padding:40px;text-align:center;font-family:'Cormorant Garamond',Georgia,serif;font-size:40px;color:#EFECE2}
+.ev-modal__info{flex:1 1 48%;min-width:0;overflow-y:auto;padding:44px 40px 36px}
+.ev-modal__kicker{margin:0;font-family:Jost,sans-serif;font-weight:500;font-size:11px;letter-spacing:.34em;text-transform:uppercase;color:#B5654E}
+.ev-modal__titulo{margin:10px 0 0;font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;font-size:clamp(34px,3.4vw,48px);line-height:1;color:#440A33}
+.ev-modal__cuando{display:flex;align-items:center;gap:16px;margin-top:22px}
+.ev-modal__fecha{display:block;font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:24px;color:#440A33}
+.ev-modal__hora{display:block;margin-top:2px;font-family:Jost,sans-serif;font-weight:500;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#5A4651}
+.ev-modal__fechas{margin-top:20px}
+.ev-modal__lbl{display:block;margin-bottom:8px;font-family:Jost,sans-serif;font-weight:500;font-size:10px;letter-spacing:.26em;text-transform:uppercase;color:#6B5A63}
+.ev-modal__chips{display:flex;flex-wrap:wrap;gap:8px}
+.ev-chip{padding:9px 14px;border:1px solid rgba(68,10,51,.25);background:#fff;color:#440A33;font-family:Jost,sans-serif;font-size:12px;letter-spacing:.08em;text-transform:capitalize;cursor:pointer}
+.ev-chip[aria-pressed="true"]{background:#440A33;border-color:#440A33;color:#EFECE2}
+.ev-modal__precio{margin:20px 0 0;font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:22px;color:#440A33}
+.ev-modal__precio span{font-family:Lora,Georgia,serif;font-weight:400;font-size:14px;color:#6B5A63}
+.ev-modal__desc{margin:16px 0 0;white-space:pre-line;font-size:15px;line-height:1.7;color:#4A3842}
+.ev-modal__acciones{margin-top:26px}
+.ev-btn{display:inline-flex;align-items:center;min-height:52px;padding:0 30px;border:1px solid #440A33;background:#440A33;color:#EFECE2;text-decoration:none;font-family:Jost,sans-serif;font-weight:500;font-size:13px;letter-spacing:.24em;text-transform:uppercase;cursor:pointer}
+.ev-btn:hover{background:#2A0620}
+
+@media (max-width:820px){
+  .ev-sec{padding:80px 0}
+  .ev-inner{padding:0 22px}
+  .ev-modal{padding:0;align-items:stretch}
+  .ev-modal__caja{flex-direction:column;max-height:none;height:100%;overflow-y:auto}
+  .ev-modal__flyer{flex:none}
+  .ev-modal__flyer img{max-height:70vh}
+  .ev-modal__info{flex:none;overflow:visible;padding:28px 22px 40px}
+}
