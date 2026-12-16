@@ -172,8 +172,11 @@ export async function getDailyLimit() {
 /** Cupo de difusión de las últimas 24 h, sumando TODAS las campañas. */
 export async function getBroadcastQuota(limit, now = new Date()) {
   const cutoff = new Date(now.getTime() - DAY_MS);
-  const snap = await getDb().collection(SENDS).where('sentAt', '>=', cutoff).select('sentAt').get();
-  const quota = computeQuota({ sentTimes: snap.docs.map(d => d.data().sentAt), limit, now });
+  const snap = await getDb().collection(SENDS).where('sentAt', '>=', cutoff).select('sentAt', 'status', 'errorCode').get();
+  // Los que fallaron no abrieron conversación (no gastan el límite de Meta);
+  // los 'interrupted' sí se cuentan: no se sabe si salieron.
+  const counted = snap.docs.map(d => d.data()).filter(s => s.status !== 'error' || s.errorCode === 'interrupted');
+  const quota = computeQuota({ sentTimes: counted.map(s => s.sentAt), limit, now });
   return { limit: normalizeDailyLimit(limit), ...quota };
 }
 
@@ -586,12 +589,16 @@ async function processCampaign(campaign, { publicBaseUrl }) {
   const sendsCol = db.collection(SENDS);
   const campaignRef = db.collection(CAMPAIGNS).doc(campaign.id);
 
-  let quota = await getBroadcastQuota(limit);
-  let sentThisRun = 0;
+  let quota;
   while (true) {
-    const room = quota.available - sentThisRun;
+    // El cupo se recalcula en cada tanda chica (no una vez por vuelta): los
+    // envíos ya reclamados cuentan (sentAt se pone al reclamar), así que si
+    // en un deploy quedan dos procesos mandando a la vez, el exceso queda
+    // acotado a una tanda chica y no al cupo entero.
+    quota = await getBroadcastQuota(limit);
+    const room = quota.available;
     if (room <= 0) break;
-    const batch = await sendsCol.where('campaignId', '==', campaign.id).where('status', '==', 'pending').limit(Math.min(room, 50)).get();
+    const batch = await sendsCol.where('campaignId', '==', campaign.id).where('status', '==', 'pending').limit(Math.min(room, 20)).get();
     if (batch.empty) break;
     if (campaign.status === 'waiting_limit') {
       if (!(await updateIfActive(campaign.id, { status: 'sending', resumeAt: null }))) return;
@@ -606,7 +613,6 @@ async function processCampaign(campaign, { publicBaseUrl }) {
       if (!send) continue;
       await campaignRef.update({ 'stats.queued': inc(-1) });
       await deliverSend({ ...campaign, ...fresh.data(), id: campaign.id }, send, doc.ref, { publicBaseUrl, trackedUrl });
-      sentThisRun++;
       await sleep(SEND_THROTTLE_MS);
     }
   }
