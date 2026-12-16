@@ -67,7 +67,9 @@ router.post('/', async (req, res) => {
           updateMessageStatusByWaMsgId(recipientId, waMsgId, mapped, msgError).catch(err =>
             console.error('[webhook] Error actualizando estado de mensaje:', err.message)
           );
-          updateCampaignSendStatusByWaMsgId(waMsgId, mapped).catch(err =>
+          // Con los errors: el código (131048, 131049…) queda en el envío y
+          // los de límite/spam frenan la difusión sola (auto-pausa).
+          updateCampaignSendStatusByWaMsgId(waMsgId, mapped, errors).catch(err =>
             console.error('[webhook] Error actualizando estado de difusión:', err.message)
           );
         }

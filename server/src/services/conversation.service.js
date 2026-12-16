@@ -89,6 +89,17 @@ export async function appendMessage(contactId, message) {
   await docRef.update({ messages: updated, updatedAt: new Date(), ...extra });
 }
 
+/** Ids de las conversaciones donde el cliente escribió en las últimas `hours`
+    horas (Difusiones: "no mandar a quien está hablando con nosotros"). */
+export async function getRecentClientContactIds(hours) {
+  const cutoff = new Date(Date.now() - hours * 3600 * 1000);
+  const snap = await getDb().collection(COLLECTION)
+    .where('lastClientMessageAt', '>=', cutoff)
+    .select('channel')
+    .get();
+  return new Set(snap.docs.map(d => d.id));
+}
+
 export async function getConversationHistory(contactId) {
   const db = getDb();
   const doc = await db.collection(COLLECTION).doc(contactId).get();
