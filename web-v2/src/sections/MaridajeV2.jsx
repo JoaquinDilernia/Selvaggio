@@ -45,7 +45,7 @@ export default function MaridajeV2({ maridajes }) {
             {m.descripcion && <p style={{ margin: '12px 0 0', fontStyle: 'italic', fontSize: 16, color: '#5A4651' }}>{m.descripcion}</p>}
             {m.productos.length > 0 && (
               <>
-                <p style={{ ...K, margin: '24px 0 4px' }}>Pedile a la heladera</p>
+                <p style={{ ...K, margin: '24px 0 4px' }}>{t("maridaje.pedile", "Pedile a la heladera")}</p>
                 <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
                   {m.productos.map((p) => (
                     <li key={p} style={ITEM}><span aria-hidden="true" style={{ color: '#B5654E', fontSize: 16 }}>✦</span><span>{p}</span></li>
@@ -55,8 +55,8 @@ export default function MaridajeV2({ maridajes }) {
             )}
             {(m.tip || m.dato) && (
               <div style={{ marginTop: 22, display: 'flex', flexWrap: 'wrap', gap: 14 }}>
-                {m.tip && <div style={{ flex: '1 1 200px', padding: '16px 18px', background: '#F6F3EC' }}><span style={K}>Tip</span><span style={{ display: 'block', marginTop: 6, fontSize: 15, lineHeight: 1.6 }}>{m.tip}</span></div>}
-                {m.dato && <div style={{ flex: '1 1 200px', padding: '16px 18px', background: '#F6F3EC' }}><span style={K}>Dato de copa</span><span style={{ display: 'block', marginTop: 6, fontSize: 15, lineHeight: 1.6 }}>{m.dato}</span></div>}
+                {m.tip && <div style={{ flex: '1 1 200px', padding: '16px 18px', background: '#F6F3EC' }}><span style={K}>{t("maridaje.tip", "Tip")}</span><span style={{ display: 'block', marginTop: 6, fontSize: 15, lineHeight: 1.6 }}>{m.tip}</span></div>}
+                {m.dato && <div style={{ flex: '1 1 200px', padding: '16px 18px', background: '#F6F3EC' }}><span style={K}>{t("maridaje.dato", "Dato de copa")}</span><span style={{ display: 'block', marginTop: 6, fontSize: 15, lineHeight: 1.6 }}>{m.dato}</span></div>}
               </div>
             )}
           </div>

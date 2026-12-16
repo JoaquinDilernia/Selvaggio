@@ -5,6 +5,7 @@ import { prepararImagen, METADATA_CACHE } from '../utils/subirArchivos';
 import { db, storage } from '../firebase/config';
 import { useToast } from '../components/Toast';
 import '../Admin/AdminMaridajes.css';
+import { FormatoAyuda } from './FormatoImagen.jsx';
 
 function AdminPrensa() {
   const toast = useToast();
@@ -249,6 +250,7 @@ function AdminPrensa() {
 
             <div className="form-group full-width">
               <label>Imagen</label>
+              <FormatoAyuda tipo="prensa" />
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                 <input
                   type="file"

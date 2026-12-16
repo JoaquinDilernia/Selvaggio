@@ -49,30 +49,30 @@ export default function TrabajaA() {
 
         {listo ? (
           <div className="a-job__ok" role="status">
-            <h3>¡Postulación enviada!</h3>
-            <p>Nos vamos a contactar pronto con vos.</p>
+            <h3>{t("trabaja.okTitulo", "¡Postulación enviada!")}</h3>
+            <p>{t("trabaja.okTexto", "Nos vamos a contactar pronto con vos.")}</p>
             {EN_PRUEBA && <p className="a-job__prueba">Versión de prueba: esta postulación no le llega al equipo.</p>}
-            <button type="button" className="a-job__otra" onClick={() => setListo(false)}>Enviar otra</button>
+            <button type="button" className="a-job__otra" onClick={() => setListo(false)}>{t("trabaja.okOtra", "Enviar otra")}</button>
           </div>
         ) : (
           <form className="a-job" onSubmit={enviar}>
             <div className="a-job__row">
               <label className="a-job__field">
-                <span>Nombre completo <b aria-hidden="true">*</b></span>
+                <span>{t("trabaja.lNombre", "Nombre completo")} <b aria-hidden="true">*</b></span>
                 <input name="nombre" value={form.nombre} onChange={cambiar} required minLength={2} maxLength={100} autoComplete="name" placeholder="Tu nombre y apellido" />
               </label>
               <label className="a-job__field">
-                <span>Email <b aria-hidden="true">*</b></span>
+                <span>{t("trabaja.lEmail", "Email")} <b aria-hidden="true">*</b></span>
                 <input type="email" name="email" value={form.email} onChange={cambiar} required maxLength={120} autoComplete="email" placeholder="tu@email.com" />
               </label>
             </div>
             <div className="a-job__row">
               <label className="a-job__field">
-                <span>Teléfono</span>
+                <span>{t("trabaja.lTel", "Teléfono")}</span>
                 <input type="tel" name="telefono" value={form.telefono} onChange={cambiar} maxLength={40} autoComplete="tel" placeholder="+54 9 11 1234-5678" />
               </label>
               <label className="a-job__field">
-                <span>Puesto de interés <b aria-hidden="true">*</b></span>
+                <span>{t("trabaja.lPuesto", "Puesto de interés")} <b aria-hidden="true">*</b></span>
                 <select name="puesto" value={form.puesto} onChange={cambiar} required>
                   <option value="">Elegí un puesto</option>
                   {PUESTOS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
@@ -80,7 +80,7 @@ export default function TrabajaA() {
               </label>
             </div>
             <label className="a-job__field">
-              <span>Mensaje / experiencia</span>
+              <span>{t("trabaja.lMensaje", "Mensaje / experiencia")}</span>
               <textarea name="mensaje" value={form.mensaje} onChange={cambiar} rows={5} maxLength={2000} placeholder="Contanos sobre tu experiencia, tu disponibilidad horaria y por qué te gustaría trabajar con nosotros…" />
             </label>
             <p className="a-job__err" role="alert">{error}</p>

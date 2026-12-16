@@ -6,6 +6,7 @@ import { db, storage } from '../firebase/config';
 import { useToast } from '../components/Toast';
 import './AdminMaridajes.css';
 import './AdminGaleria.css'; // antes lo importaba AdminContenidos
+import { FormatoAyuda } from './FormatoImagen.jsx';
 
 function AdminGaleria() {
   const toast = useToast();
@@ -265,6 +266,7 @@ function AdminGaleria() {
                   background: '#fafafa'
                 }}
               />
+              <FormatoAyuda tipo="galeria" />
               <small>Formatos: JPG, PNG, WebP. Máximo 5MB</small>
             </div>
 

@@ -32,7 +32,7 @@ export default function GenReservar() {
               <span data-txt="reservar.mesaHorario" style={{ display: "block", marginTop: "6px", maxWidth: "520px", fontSize: "15px", lineHeight: "1.7", color: "#C9A27E" }}>{t("reservar.mesaHorario", "Martes a domingo desde las 18 hs.")}</span>
             </span>
             {' '}
-            <span className="rcta" style={{ fontFamily: "Jost, sans-serif", fontWeight: "500", letterSpacing: ".3em", textTransform: "uppercase", fontSize: "11px", color: "#C9A27E", whiteSpace: "nowrap" }}>Reservar mesa →</span>
+            <span className="rcta" style={{ fontFamily: "Jost, sans-serif", fontWeight: "500", letterSpacing: ".3em", textTransform: "uppercase", fontSize: "11px", color: "#C9A27E", whiteSpace: "nowrap" }}>{t("reservar.ctaMesa", "Reservar mesa →")}</span>
           </a>
           {' '}
           <a className="rrow rrow2" href="#reservar" data-reserva="evento" style={{ display: "grid", gridTemplateColumns: "56px 1fr auto", gap: "6px 24px", alignItems: "baseline", padding: "30px 0", borderTop: "1px solid rgba(237,233,226,.2)", textDecoration: "none", color: "#EDE9E2" }}>
@@ -43,7 +43,7 @@ export default function GenReservar() {
               <span data-txt="reservar.eventoTexto" style={{ display: "block", marginTop: "8px", maxWidth: "520px", fontSize: "15px", lineHeight: "1.7", color: "#BFB2B8" }}>{t("reservar.eventoTexto", "Sumate a nuestras noches: vinilos y vino, catas guiadas, noches temáticas y más.")}</span>
             </span>
             {' '}
-            <span className="rcta" style={{ fontFamily: "Jost, sans-serif", fontWeight: "500", letterSpacing: ".3em", textTransform: "uppercase", fontSize: "11px", color: "#C9A27E", whiteSpace: "nowrap" }}>Ver agenda →</span>
+            <span className="rcta" style={{ fontFamily: "Jost, sans-serif", fontWeight: "500", letterSpacing: ".3em", textTransform: "uppercase", fontSize: "11px", color: "#C9A27E", whiteSpace: "nowrap" }}>{t("reservar.ctaEvento", "Ver agenda →")}</span>
           </a>
           {' '}
           <a className="rrow rrow3" href="#reservar" data-reserva="cava" style={{ display: "grid", gridTemplateColumns: "56px 1fr auto", gap: "6px 24px", alignItems: "baseline", padding: "30px 0", borderTop: "1px solid rgba(237,233,226,.2)", textDecoration: "none", color: "#EDE9E2" }}>
@@ -54,7 +54,7 @@ export default function GenReservar() {
               <span data-txt="reservar.cavaTexto" style={{ display: "block", marginTop: "8px", maxWidth: "520px", fontSize: "15px", lineHeight: "1.7", color: "#BFB2B8" }}>{t("reservar.cavaTexto", "Salón privado para 10 a 40 personas. Todo incluido.")}</span>
             </span>
             {' '}
-            <span className="rcta" style={{ fontFamily: "Jost, sans-serif", fontWeight: "500", letterSpacing: ".3em", textTransform: "uppercase", fontSize: "11px", color: "#C9A27E", whiteSpace: "nowrap" }}>Reservar La Cava →</span>
+            <span className="rcta" style={{ fontFamily: "Jost, sans-serif", fontWeight: "500", letterSpacing: ".3em", textTransform: "uppercase", fontSize: "11px", color: "#C9A27E", whiteSpace: "nowrap" }}>{t("reservar.ctaCava", "Reservar La Cava →")}</span>
           </a>
           {' '}
           <a className="rrow rrow4" href="#presupuesto" style={{ display: "grid", gridTemplateColumns: "56px 1fr auto", gap: "6px 24px", alignItems: "baseline", padding: "30px 0", borderTop: "1px solid rgba(237,233,226,.2)", textDecoration: "none", color: "#EDE9E2" }}>
@@ -65,7 +65,7 @@ export default function GenReservar() {
               <span data-txt="reservar.medidaTexto" style={{ display: "block", marginTop: "8px", maxWidth: "520px", fontSize: "15px", lineHeight: "1.7", color: "#BFB2B8" }}>{t("reservar.medidaTexto", "Celebrá cumpleaños, aniversarios o encuentros corporativos con una experiencia gastronómica premium, espacios exclusivos y propuestas personalizadas.")}</span>
             </span>
             {' '}
-            <span className="rcta" style={{ fontFamily: "Jost, sans-serif", fontWeight: "500", letterSpacing: ".3em", textTransform: "uppercase", fontSize: "11px", color: "#C9A27E", whiteSpace: "nowrap" }}>Cotizá tu evento →</span>
+            <span className="rcta" style={{ fontFamily: "Jost, sans-serif", fontWeight: "500", letterSpacing: ".3em", textTransform: "uppercase", fontSize: "11px", color: "#C9A27E", whiteSpace: "nowrap" }}>{t("reservar.ctaMedida", "Cotizá tu evento →")}</span>
           </a>
         </div>
       </div>

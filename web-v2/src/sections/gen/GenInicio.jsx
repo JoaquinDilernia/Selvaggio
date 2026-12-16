@@ -18,25 +18,25 @@ export default function GenInicio() {
       <header style={{ position: "absolute", top: "38px", left: "0", right: "0", zIndex: "5" }}>
         <div style={{ maxWidth: "1400px", margin: "0 auto", padding: "22px 40px", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px 32px" }}>
           <nav className="topnav" aria-label="Principal" style={{ display: "flex", flexWrap: "wrap", gap: "8px 22px" }}>
-            <a className="navlink" href="#como">Concepto</a>
+            <a className="navlink" href="#como">{t("menu.concepto", "Concepto")}</a>
             {' '}
-            <a className="navlink" href="#cava">La Cava</a>
+            <a className="navlink" href="#cava">{t("menu.cava", "La Cava")}</a>
             {' '}
-            <a className="navlink" href="#eventos">Eventos</a>
+            <a className="navlink" href="#eventos">{t("menu.eventos", "Eventos")}</a>
             {' '}
-            <a className="navlink" href="#reservar">Reservas</a>
+            <a className="navlink" href="#reservar">{t("menu.reservas", "Reservas")}</a>
             {' '}
-            <a className="navlink" href="#galeria">Galería</a>
+            <a className="navlink" href="#galeria">{t("menu.galeria", "Galería")}</a>
             {' '}
-            <a className="navlink" href="#platos">Gastronomía</a>
+            <a className="navlink" href="#platos">{t("menu.gastronomia", "Gastronomía")}</a>
             {' '}
-            <a className="navlink" href="#takeaway">Take away</a>
+            <a className="navlink" href="#takeaway">{t("menu.takeaway", "Take away")}</a>
             {' '}
-            <a className="navlink" href="#prensa">Prensa</a>
+            <a className="navlink" href="#prensa">{t("menu.prensa", "Prensa")}</a>
             {' '}
-            <a className="navlink" href="#maridaje">Maridaje</a>
+            <a className="navlink" href="#maridaje">{t("menu.maridaje", "Maridaje")}</a>
             {' '}
-            <a className="navlink" href="#trabaja">Trabajá con nosotros</a>
+            <a className="navlink" href="#trabaja">{t("menu.trabaja", "Trabajá con nosotros")}</a>
           </nav>
         </div>
       </header>

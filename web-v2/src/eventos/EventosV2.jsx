@@ -29,6 +29,7 @@ function FichaFecha({ fecha, chica = false }) {
 }
 
 function Detalle({ evento, onCerrar, onReservar }) {
+  const { t } = useTextos();
   const [elegida, setElegida] = useState(evento.fechas[0]);
   const precio = precioDe(elegida);
 
@@ -50,7 +51,7 @@ function Detalle({ evento, onCerrar, onReservar }) {
             : <span className="ev-modal__sinflyer">{evento.titulo}</span>}
         </div>
         <div className="ev-modal__info">
-          <p className="ev-modal__kicker">Agenda Selvaggio</p>
+          <p className="ev-modal__kicker">{t("eventos.modalKicker", "Agenda Selvaggio")}</p>
           <h3 className="ev-modal__titulo">{evento.titulo}</h3>
 
           <div className="ev-modal__cuando">
@@ -63,7 +64,7 @@ function Detalle({ evento, onCerrar, onReservar }) {
 
           {evento.fechas.length > 1 && (
             <div className="ev-modal__fechas">
-              <span className="ev-modal__lbl">Elegí la fecha</span>
+              <span className="ev-modal__lbl">{t("eventos.modalFecha", "Elegí la fecha")}</span>
               <div className="ev-modal__chips">
                 {evento.fechas.map((f) => {
                   const p = partesFecha(f.fecha);
@@ -77,14 +78,14 @@ function Detalle({ evento, onCerrar, onReservar }) {
             </div>
           )}
 
-          {precio && <p className="ev-modal__precio">{precio}{elegida.esPago === true && elegida.sena ? <span> · se reserva con seña</span> : null}</p>}
+          {precio && <p className="ev-modal__precio">{precio}{elegida.esPago === true && elegida.sena ? <span> · {t("eventos.modalSena", "se reserva con seña")}</span> : null}</p>}
           {elegida.descripcion && <p className="ev-modal__desc">{elegida.descripcion}</p>}
 
           <div className="ev-modal__acciones">
             {elegida.linkExterno ? (
               <a className="ev-btn" href={elegida.linkExterno} target="_blank" rel="noopener noreferrer">{elegida.linkTexto || 'Reservá acá'} ↗</a>
             ) : (
-              <button type="button" className="ev-btn" onClick={() => onReservar(elegida.id)}>Reservar mi lugar</button>
+              <button type="button" className="ev-btn" onClick={() => onReservar(elegida.id)}>{t("eventos.modalBoton", "Reservar mi lugar")}</button>
             )}
           </div>
         </div>
@@ -113,7 +114,7 @@ export default function EventosV2({ eventos, onReservar }) {
         </header>
 
         {lista && lista.length === 0 && (
-          <p className="ev-vacio">Por ahora no hay eventos publicados. Seguinos en Instagram para enterarte de las próximas noches.</p>
+          <p className="ev-vacio">{t("eventos.vacio", "Por ahora no hay eventos publicados. Seguinos en Instagram para enterarte de las próximas noches.")}</p>
         )}
 
         <div className="ev-grid">
@@ -133,7 +134,7 @@ export default function EventosV2({ eventos, onReservar }) {
                   </span>
                   {otras > 0 && <span className="ev-card__mas">+ {otras} {otras === 1 ? 'fecha más' : 'fechas más'}</span>}
                   {precio && <span className="ev-card__precio">{precio}</span>}
-                  <span className="ev-card__cta">Ver evento y reservar →</span>
+                  <span className="ev-card__cta">{t("eventos.cardCta", "Ver evento y reservar →")}</span>
                 </span>
               </button>
             );

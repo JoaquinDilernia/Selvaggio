@@ -21,9 +21,9 @@ export default function GenTakeaway() {
           <p data-txt="takeaway.texto" style={{ margin: "18px 0 0", maxWidth: "470px", fontSize: "17px", lineHeight: "1.75", color: "#E7DDE2" }}>{t("takeaway.texto", "Llevate la experiencia Selvaggio. Armás tu picada a medida, te recomendamos el vino que la acompaña y te la dejamos lista para disfrutar.")}</p>
           {' '}
           <div style={{ marginTop: "24px", display: "flex", flexWrap: "wrap", gap: "10px" }}>
-            <span style={{ display: "inline-flex", alignItems: "center", minHeight: "34px", padding: "0 16px", border: "1px solid rgba(237,233,226,.45)", borderRadius: "999px", fontFamily: "Jost, sans-serif", fontWeight: "500", textTransform: "uppercase", fontSize: "11px", letterSpacing: ".2em", color: "#EDE9E2" }}>A medida</span>
-            <span style={{ display: "inline-flex", alignItems: "center", minHeight: "34px", padding: "0 16px", border: "1px solid rgba(237,233,226,.45)", borderRadius: "999px", fontFamily: "Jost, sans-serif", fontWeight: "500", textTransform: "uppercase", fontSize: "11px", letterSpacing: ".2em", color: "#EDE9E2" }}>Con maridaje</span>
-            <span style={{ display: "inline-flex", alignItems: "center", minHeight: "34px", padding: "0 16px", border: "1px solid rgba(237,233,226,.45)", borderRadius: "999px", fontFamily: "Jost, sans-serif", fontWeight: "500", textTransform: "uppercase", fontSize: "11px", letterSpacing: ".2em", color: "#EDE9E2" }}>Retiro o envío</span>
+            <span style={{ display: "inline-flex", alignItems: "center", minHeight: "34px", padding: "0 16px", border: "1px solid rgba(237,233,226,.45)", borderRadius: "999px", fontFamily: "Jost, sans-serif", fontWeight: "500", textTransform: "uppercase", fontSize: "11px", letterSpacing: ".2em", color: "#EDE9E2" }}>{t("takeaway.chip1", "A medida")}</span>
+            <span style={{ display: "inline-flex", alignItems: "center", minHeight: "34px", padding: "0 16px", border: "1px solid rgba(237,233,226,.45)", borderRadius: "999px", fontFamily: "Jost, sans-serif", fontWeight: "500", textTransform: "uppercase", fontSize: "11px", letterSpacing: ".2em", color: "#EDE9E2" }}>{t("takeaway.chip2", "Con maridaje")}</span>
+            <span style={{ display: "inline-flex", alignItems: "center", minHeight: "34px", padding: "0 16px", border: "1px solid rgba(237,233,226,.45)", borderRadius: "999px", fontFamily: "Jost, sans-serif", fontWeight: "500", textTransform: "uppercase", fontSize: "11px", letterSpacing: ".2em", color: "#EDE9E2" }}>{t("takeaway.chip3", "Retiro o envío")}</span>
           </div>
           {' '}
           <div style={{ marginTop: "32px", display: "flex", flexWrap: "wrap", gap: "14px 26px", alignItems: "center" }}>
@@ -42,33 +42,33 @@ export default function GenTakeaway() {
         <div className="reveal" style={{ flex: "0 1 380px", minWidth: "0", margin: "0 auto" }}>
           <div className="ticket" style={{ background: "#F4EFE6", color: "#2A0B20", padding: "30px 28px 26px", boxShadow: "0 30px 60px rgba(0,0,0,.45)", transform: "rotate(-2.5deg)" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", paddingBottom: "12px", borderBottom: "1px solid #440A33" }}>
-              <span style={{ fontFamily: "'Pinyon Script', cursive", fontSize: "34px", color: "#440A33" }}>Tu picada</span>
-              <span style={{ fontFamily: "Jost, sans-serif", fontWeight: "500", textTransform: "uppercase", fontSize: "10px", letterSpacing: ".26em", color: "#6B5A63" }}>Pedido de ejemplo</span>
+              <span style={{ fontFamily: "'Pinyon Script', cursive", fontSize: "34px", color: "#440A33" }}>{t("takeaway.ejTitulo", "Tu picada")}</span>
+              <span style={{ fontFamily: "Jost, sans-serif", fontWeight: "500", textTransform: "uppercase", fontSize: "10px", letterSpacing: ".26em", color: "#6B5A63" }}>{t("takeaway.ejBajada", "Pedido de ejemplo")}</span>
             </div>
             {' '}
             <div style={{ display: "flex", justifyContent: "space-between", gap: "16px", padding: "11px 0", borderBottom: "1px dashed rgba(68,10,51,.25)" }}>
-              <span style={{ fontFamily: "Jost, sans-serif", fontWeight: "500", textTransform: "uppercase", fontSize: "10px", letterSpacing: ".26em", color: "#B5654E", paddingTop: "4px" }}>Para</span>
-              <span style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: "19px", textAlign: "right", color: "#2A0B20" }}>4 personas</span>
+              <span style={{ fontFamily: "Jost, sans-serif", fontWeight: "500", textTransform: "uppercase", fontSize: "10px", letterSpacing: ".26em", color: "#B5654E", paddingTop: "4px" }}>{t("takeaway.ejPara", "Para")}</span>
+              <span style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: "19px", textAlign: "right", color: "#2A0B20" }}>{t("takeaway.ejPersonas", "4 personas")}</span>
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", gap: "16px", padding: "11px 0", borderBottom: "1px dashed rgba(68,10,51,.25)" }}>
-              <span style={{ fontFamily: "Jost, sans-serif", fontWeight: "500", textTransform: "uppercase", fontSize: "10px", letterSpacing: ".26em", color: "#B5654E", paddingTop: "4px" }}>Quesos</span>
-              <span style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: "19px", textAlign: "right", color: "#2A0B20" }}>Brie · Grana Padano</span>
+              <span style={{ fontFamily: "Jost, sans-serif", fontWeight: "500", textTransform: "uppercase", fontSize: "10px", letterSpacing: ".26em", color: "#B5654E", paddingTop: "4px" }}>{t("takeaway.ej1", "Quesos")}</span>
+              <span style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: "19px", textAlign: "right", color: "#2A0B20" }}>{t("takeaway.ej1d", "Brie · Grana Padano")}</span>
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", gap: "16px", padding: "11px 0", borderBottom: "1px dashed rgba(68,10,51,.25)" }}>
-              <span style={{ fontFamily: "Jost, sans-serif", fontWeight: "500", textTransform: "uppercase", fontSize: "10px", letterSpacing: ".26em", color: "#B5654E", paddingTop: "4px" }}>Fiambres</span>
-              <span style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: "19px", textAlign: "right", color: "#2A0B20" }}>Jamón crudo · Mortadella con pistacho</span>
+              <span style={{ fontFamily: "Jost, sans-serif", fontWeight: "500", textTransform: "uppercase", fontSize: "10px", letterSpacing: ".26em", color: "#B5654E", paddingTop: "4px" }}>{t("takeaway.ej2", "Fiambres")}</span>
+              <span style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: "19px", textAlign: "right", color: "#2A0B20" }}>{t("takeaway.ej2d", "Jamón crudo · Mortadella con pistacho")}</span>
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", gap: "16px", padding: "11px 0", borderBottom: "1px dashed rgba(68,10,51,.25)" }}>
-              <span style={{ fontFamily: "Jost, sans-serif", fontWeight: "500", textTransform: "uppercase", fontSize: "10px", letterSpacing: ".26em", color: "#B5654E", paddingTop: "4px" }}>Conservas</span>
-              <span style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: "19px", textAlign: "right", color: "#2A0B20" }}>Tomatitos & oliva</span>
+              <span style={{ fontFamily: "Jost, sans-serif", fontWeight: "500", textTransform: "uppercase", fontSize: "10px", letterSpacing: ".26em", color: "#B5654E", paddingTop: "4px" }}>{t("takeaway.ej3", "Conservas")}</span>
+              <span style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: "19px", textAlign: "right", color: "#2A0B20" }}>{t("takeaway.ej3d", "Tomatitos & oliva")}</span>
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", gap: "16px", padding: "11px 0", borderBottom: "1px dashed rgba(68,10,51,.25)" }}>
-              <span style={{ fontFamily: "Jost, sans-serif", fontWeight: "500", textTransform: "uppercase", fontSize: "10px", letterSpacing: ".26em", color: "#B5654E", paddingTop: "4px" }}>Maridaje</span>
-              <span style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: "19px", textAlign: "right", color: "#2A0B20" }}>Casa de Uco Malbec</span>
+              <span style={{ fontFamily: "Jost, sans-serif", fontWeight: "500", textTransform: "uppercase", fontSize: "10px", letterSpacing: ".26em", color: "#B5654E", paddingTop: "4px" }}>{t("takeaway.ej4", "Maridaje")}</span>
+              <span style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: "19px", textAlign: "right", color: "#2A0B20" }}>{t("takeaway.ej4d", "Casa de Uco Malbec")}</span>
             </div>
             {' '}
             <div style={{ marginTop: "16px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <span style={{ fontFamily: "Jost, sans-serif", fontWeight: "500", textTransform: "uppercase", fontSize: "10px", letterSpacing: ".26em", color: "#440A33" }}>Lista para retirar</span>
+              <span style={{ fontFamily: "Jost, sans-serif", fontWeight: "500", textTransform: "uppercase", fontSize: "10px", letterSpacing: ".26em", color: "#440A33" }}>{t("takeaway.ejEstado", "Lista para retirar")}</span>
               <span aria-hidden="true" style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: "22px", color: "#B5654E" }}>✦</span>
             </div>
           </div>

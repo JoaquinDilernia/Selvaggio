@@ -4,6 +4,7 @@ import { db } from '../firebase/config';
 import { BASE_URL } from '../../lib/api.js';
 import { Toast, CampoFoto, CEPAS_VA_CON } from './twComunes.jsx';
 import './AdminTakeAway.css';
+import { GuiaImagenes } from './FormatoImagen.jsx';
 
 // Contenido de la web nueva (selvaggio.com.ar; antes v2.selvaggio.com.ar), 6/12: platos de "Nuestra
 // gastronomía", el juego de maridaje y contacto/horarios del pie.
@@ -15,7 +16,7 @@ const WEB_V2 = 'https://selvaggio.com.ar';
 const absoluta = (u) => (u && u.startsWith('/assets/') ? WEB_V2 + u : u);
 const TIPOS = ['Tinto', 'Tinto liviano', 'Blanco', 'Rosado', 'Burbujas'];
 
-const TABS = [['textos', 'Textos'], ['platos', 'Platos'], ['maridaje', 'Maridaje'], ['contacto', 'Contacto y horarios']];
+const TABS = [['textos', 'Textos'], ['platos', 'Platos'], ['maridaje', 'Maridaje'], ['contacto', 'Contacto y horarios'], ['imagenes', 'Imágenes y tamaños']];
 
 export default function AdminWebV2() {
   const [tab, setTab] = useState('textos');
@@ -81,6 +82,7 @@ export default function AdminWebV2() {
           onGuardar={(contacto, cartaVisible) => guardar({ contacto, cartaVisible }, 'Contacto guardado')}
           onRestaurar={() => restaurar('contacto', 'Contacto del diseño original')} />
       )}
+      {tab === 'imagenes' && <GuiaImagenes />}
       {tab === 'textos' && (
         <Textos key={`t-${guardado.textos ? 'g' : 'b'}`} catalogo={base.catalogoTextos || []} inicial={guardado.textos || {}}
           propio={!!guardado.textos} onGuardar={(textos) => guardar({ textos }, 'Textos guardados')}

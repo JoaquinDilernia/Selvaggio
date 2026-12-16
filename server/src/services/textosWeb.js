@@ -4,6 +4,66 @@
 // que la web completa con la config real de La Cava (Gestión → Capacidad).
 export const CATALOGO_TEXTOS = [
   {
+    "k": "menu.concepto",
+    "s": "Menú",
+    "l": "Menú: Concepto",
+    "d": "Concepto"
+  },
+  {
+    "k": "menu.cava",
+    "s": "Menú",
+    "l": "Menú: La Cava",
+    "d": "La Cava"
+  },
+  {
+    "k": "menu.eventos",
+    "s": "Menú",
+    "l": "Menú: Eventos",
+    "d": "Eventos"
+  },
+  {
+    "k": "menu.reservas",
+    "s": "Menú",
+    "l": "Menú: Reservas",
+    "d": "Reservas"
+  },
+  {
+    "k": "menu.galeria",
+    "s": "Menú",
+    "l": "Menú: Galería",
+    "d": "Galería"
+  },
+  {
+    "k": "menu.gastronomia",
+    "s": "Menú",
+    "l": "Menú: Gastronomía",
+    "d": "Gastronomía"
+  },
+  {
+    "k": "menu.takeaway",
+    "s": "Menú",
+    "l": "Menú: Take away",
+    "d": "Take away"
+  },
+  {
+    "k": "menu.prensa",
+    "s": "Menú",
+    "l": "Menú: Prensa",
+    "d": "Prensa"
+  },
+  {
+    "k": "menu.maridaje",
+    "s": "Menú",
+    "l": "Menú: Maridaje",
+    "d": "Maridaje"
+  },
+  {
+    "k": "menu.trabaja",
+    "s": "Menú",
+    "l": "Menú: Trabajá con nosotros",
+    "d": "Trabajá con nosotros"
+  },
+  {
     "k": "inicio.aviso",
     "s": "Inicio",
     "l": "Aviso de la barra de arriba",
@@ -240,6 +300,30 @@ export const CATALOGO_TEXTOS = [
     "d": "Celebrá cumpleaños, aniversarios o encuentros corporativos con una experiencia gastronómica premium, espacios exclusivos y propuestas personalizadas."
   },
   {
+    "k": "reservar.ctaMesa",
+    "s": "Reservas",
+    "l": "Botón de Experiencia Selvaggio",
+    "d": "Reservar mesa →"
+  },
+  {
+    "k": "reservar.ctaEvento",
+    "s": "Reservas",
+    "l": "Botón de Un evento de la agenda",
+    "d": "Ver agenda →"
+  },
+  {
+    "k": "reservar.ctaCava",
+    "s": "Reservas",
+    "l": "Botón de La Cava",
+    "d": "Reservar La Cava →"
+  },
+  {
+    "k": "reservar.ctaMedida",
+    "s": "Reservas",
+    "l": "Botón de Tu evento a medida",
+    "d": "Cotizá tu evento →"
+  },
+  {
     "k": "eventos.kicker",
     "s": "Eventos",
     "l": "Volanta",
@@ -262,6 +346,42 @@ export const CATALOGO_TEXTOS = [
     "s": "Eventos",
     "l": "Texto",
     "d": "Catas, menús de pasos, música y noches temáticas. Tocá un evento para ver el flyer y reservar tu lugar."
+  },
+  {
+    "k": "eventos.modalKicker",
+    "s": "Eventos",
+    "l": "Ficha del evento: volanta",
+    "d": "Agenda Selvaggio"
+  },
+  {
+    "k": "eventos.modalFecha",
+    "s": "Eventos",
+    "l": "Ficha del evento: elegir fecha",
+    "d": "Elegí la fecha"
+  },
+  {
+    "k": "eventos.modalBoton",
+    "s": "Eventos",
+    "l": "Ficha del evento: botón",
+    "d": "Reservar mi lugar"
+  },
+  {
+    "k": "eventos.vacio",
+    "s": "Eventos",
+    "l": "Mensaje sin eventos",
+    "d": "Por ahora no hay eventos publicados. Seguinos en Instagram para enterarte de las próximas noches."
+  },
+  {
+    "k": "eventos.cardCta",
+    "s": "Eventos",
+    "l": "Botón de cada tarjeta",
+    "d": "Ver evento y reservar →"
+  },
+  {
+    "k": "eventos.modalSena",
+    "s": "Eventos",
+    "l": "Ficha del evento: aviso de seña",
+    "d": "se reserva con seña"
   },
   {
     "k": "galeria.kicker",
@@ -330,6 +450,102 @@ export const CATALOGO_TEXTOS = [
     "d": "Armá tu picada"
   },
   {
+    "k": "takeaway.chip1",
+    "s": "Take away",
+    "l": "Etiqueta 1",
+    "d": "A medida"
+  },
+  {
+    "k": "takeaway.chip2",
+    "s": "Take away",
+    "l": "Etiqueta 2",
+    "d": "Con maridaje"
+  },
+  {
+    "k": "takeaway.chip3",
+    "s": "Take away",
+    "l": "Etiqueta 3",
+    "d": "Retiro o envío"
+  },
+  {
+    "k": "takeaway.ejTitulo",
+    "s": "Take away",
+    "l": "Tarjeta de ejemplo: título",
+    "d": "Tu picada"
+  },
+  {
+    "k": "takeaway.ejBajada",
+    "s": "Take away",
+    "l": "Tarjeta de ejemplo: bajada",
+    "d": "Pedido de ejemplo"
+  },
+  {
+    "k": "takeaway.ejPara",
+    "s": "Take away",
+    "l": "Tarjeta de ejemplo: \"Para\"",
+    "d": "Para"
+  },
+  {
+    "k": "takeaway.ejPersonas",
+    "s": "Take away",
+    "l": "Tarjeta de ejemplo: personas",
+    "d": "4 personas"
+  },
+  {
+    "k": "takeaway.ej1",
+    "s": "Take away",
+    "l": "Tarjeta de ejemplo: rubro 1",
+    "d": "Quesos"
+  },
+  {
+    "k": "takeaway.ej1d",
+    "s": "Take away",
+    "l": "Tarjeta de ejemplo: detalle 1",
+    "d": "Brie · Grana Padano"
+  },
+  {
+    "k": "takeaway.ej2",
+    "s": "Take away",
+    "l": "Tarjeta de ejemplo: rubro 2",
+    "d": "Fiambres"
+  },
+  {
+    "k": "takeaway.ej2d",
+    "s": "Take away",
+    "l": "Tarjeta de ejemplo: detalle 2",
+    "d": "Jamón crudo · Mortadella con pistacho"
+  },
+  {
+    "k": "takeaway.ej3",
+    "s": "Take away",
+    "l": "Tarjeta de ejemplo: rubro 3",
+    "d": "Conservas"
+  },
+  {
+    "k": "takeaway.ej3d",
+    "s": "Take away",
+    "l": "Tarjeta de ejemplo: detalle 3",
+    "d": "Tomatitos & oliva"
+  },
+  {
+    "k": "takeaway.ej4",
+    "s": "Take away",
+    "l": "Tarjeta de ejemplo: rubro 4",
+    "d": "Maridaje"
+  },
+  {
+    "k": "takeaway.ej4d",
+    "s": "Take away",
+    "l": "Tarjeta de ejemplo: detalle 4",
+    "d": "Casa de Uco Malbec"
+  },
+  {
+    "k": "takeaway.ejEstado",
+    "s": "Take away",
+    "l": "Tarjeta de ejemplo: estado",
+    "d": "Lista para retirar"
+  },
+  {
     "k": "prensa.kicker",
     "s": "Prensa",
     "l": "Volanta",
@@ -366,6 +582,24 @@ export const CATALOGO_TEXTOS = [
     "d": "Elegí una cepa y armá tu tabla perfecta con lo que tenés en nuestras heladeras."
   },
   {
+    "k": "maridaje.pedile",
+    "s": "Maridaje",
+    "l": "Título \"Pedile a la heladera\"",
+    "d": "Pedile a la heladera"
+  },
+  {
+    "k": "maridaje.tip",
+    "s": "Maridaje",
+    "l": "Título \"Tip\"",
+    "d": "Tip"
+  },
+  {
+    "k": "maridaje.dato",
+    "s": "Maridaje",
+    "l": "Título \"Dato de copa\"",
+    "d": "Dato de copa"
+  },
+  {
     "k": "trabaja.kicker",
     "s": "Trabajá con nosotros",
     "l": "Volanta",
@@ -382,5 +616,275 @@ export const CATALOGO_TEXTOS = [
     "s": "Trabajá con nosotros",
     "l": "Texto",
     "d": "Buscamos personas apasionadas por el vino, la gastronomía y la atención al cliente. Si querés ser parte del equipo Selvaggio, dejanos tus datos."
+  },
+  {
+    "k": "trabaja.okTitulo",
+    "s": "Trabajá con nosotros",
+    "l": "Postulación enviada: título",
+    "d": "¡Postulación enviada!"
+  },
+  {
+    "k": "trabaja.okTexto",
+    "s": "Trabajá con nosotros",
+    "l": "Postulación enviada: texto",
+    "d": "Nos vamos a contactar pronto con vos."
+  },
+  {
+    "k": "trabaja.okOtra",
+    "s": "Trabajá con nosotros",
+    "l": "Postulación enviada: botón",
+    "d": "Enviar otra"
+  },
+  {
+    "k": "trabaja.lNombre",
+    "s": "Trabajá con nosotros",
+    "l": "Formulario: Nombre",
+    "d": "Nombre completo"
+  },
+  {
+    "k": "trabaja.lEmail",
+    "s": "Trabajá con nosotros",
+    "l": "Formulario: Email",
+    "d": "Email"
+  },
+  {
+    "k": "trabaja.lTel",
+    "s": "Trabajá con nosotros",
+    "l": "Formulario: Teléfono",
+    "d": "Teléfono"
+  },
+  {
+    "k": "trabaja.lPuesto",
+    "s": "Trabajá con nosotros",
+    "l": "Formulario: Puesto",
+    "d": "Puesto de interés"
+  },
+  {
+    "k": "trabaja.lMensaje",
+    "s": "Trabajá con nosotros",
+    "l": "Formulario: Mensaje",
+    "d": "Mensaje / experiencia"
+  },
+  {
+    "k": "pie.visitanos",
+    "s": "Pie de página",
+    "l": "Título Visitanos",
+    "d": "Visitanos"
+  },
+  {
+    "k": "pie.comoLlegar",
+    "s": "Pie de página",
+    "l": "Link Cómo llegar",
+    "d": "Cómo llegar →"
+  },
+  {
+    "k": "pie.horarios",
+    "s": "Pie de página",
+    "l": "Título Horarios",
+    "d": "Horarios"
+  },
+  {
+    "k": "pie.seguinos",
+    "s": "Pie de página",
+    "l": "Título Seguinos",
+    "d": "Seguinos"
+  },
+  {
+    "k": "pie.selvaggio",
+    "s": "Pie de página",
+    "l": "Título Selvaggio",
+    "d": "Selvaggio"
+  },
+  {
+    "k": "pie.reservas",
+    "s": "Pie de página",
+    "l": "Link Reservas",
+    "d": "Reservas"
+  },
+  {
+    "k": "pie.prensa",
+    "s": "Pie de página",
+    "l": "Link Prensa",
+    "d": "Prensa"
+  },
+  {
+    "k": "pie.trabaja",
+    "s": "Pie de página",
+    "l": "Link Trabajá con nosotros",
+    "d": "Trabajá con nosotros"
+  },
+  {
+    "k": "pie.copy",
+    "s": "Pie de página",
+    "l": "Línea de abajo (izquierda)",
+    "d": "© 2026 Selvaggio"
+  },
+  {
+    "k": "pie.moderacion",
+    "s": "Pie de página",
+    "l": "Línea de abajo (derecha)",
+    "d": "Beber con moderación"
+  },
+  {
+    "k": "presu.kicker",
+    "s": "Cotizador de eventos",
+    "l": "Volanta",
+    "d": "Evento personalizado · hasta 120 personas"
+  },
+  {
+    "k": "presu.titulo2",
+    "s": "Cotizador de eventos",
+    "l": "Título (cursiva)",
+    "d": "cotización"
+  },
+  {
+    "k": "presu.bajada",
+    "s": "Cotizador de eventos",
+    "l": "Bajada",
+    "d": "Contanos la idea en 4 preguntas y el equipo te arma una propuesta por WhatsApp."
+  },
+  {
+    "k": "presu.p1",
+    "s": "Cotizador de eventos",
+    "l": "Pregunta 1",
+    "d": "¿Qué quieren celebrar?"
+  },
+  {
+    "k": "presu.p2",
+    "s": "Cotizador de eventos",
+    "l": "Pregunta 2",
+    "d": "¿Cuántas personas son, más o menos?"
+  },
+  {
+    "k": "presu.p3",
+    "s": "Cotizador de eventos",
+    "l": "Pregunta 3",
+    "d": "¿Para cuándo lo piensan?"
+  },
+  {
+    "k": "presu.p4",
+    "s": "Cotizador de eventos",
+    "l": "Pregunta 4",
+    "d": "¿Dónde lo imaginan?"
+  },
+  {
+    "k": "presu.vista",
+    "s": "Cotizador de eventos",
+    "l": "Título de la vista previa",
+    "d": "Así nos llega tu mensaje"
+  },
+  {
+    "k": "presu.ayuda",
+    "s": "Cotizador de eventos",
+    "l": "Ayuda de abajo",
+    "d": "¿No se abre WhatsApp? Escribinos al +54 9 11 6686-4692"
+  },
+  {
+    "k": "presu.op1",
+    "s": "Cotizador de eventos",
+    "l": "Opción: Un evento de empresa (solo cambia lo que se ve)",
+    "d": "Un evento de empresa"
+  },
+  {
+    "k": "presu.op2",
+    "s": "Cotizador de eventos",
+    "l": "Opción: Un cumpleaños (solo cambia lo que se ve)",
+    "d": "Un cumpleaños"
+  },
+  {
+    "k": "presu.op3",
+    "s": "Cotizador de eventos",
+    "l": "Opción: Un aniversario (solo cambia lo que se ve)",
+    "d": "Un aniversario"
+  },
+  {
+    "k": "presu.op4",
+    "s": "Cotizador de eventos",
+    "l": "Opción: Una juntada con amigos (solo cambia lo que se ve)",
+    "d": "Una juntada con amigos"
+  },
+  {
+    "k": "presu.op5",
+    "s": "Cotizador de eventos",
+    "l": "Opción: Mi fin de año (solo cambia lo que se ve)",
+    "d": "Mi fin de año"
+  },
+  {
+    "k": "presu.op6",
+    "s": "Cotizador de eventos",
+    "l": "Opción: Otro tipo de evento (solo cambia lo que se ve)",
+    "d": "Otro tipo de evento"
+  },
+  {
+    "k": "presu.op7",
+    "s": "Cotizador de eventos",
+    "l": "Opción: Menos de 10 (solo cambia lo que se ve)",
+    "d": "Menos de 10"
+  },
+  {
+    "k": "presu.op8",
+    "s": "Cotizador de eventos",
+    "l": "Opción: Entre 10 y 40 (solo cambia lo que se ve)",
+    "d": "Entre 10 y 40"
+  },
+  {
+    "k": "presu.op9",
+    "s": "Cotizador de eventos",
+    "l": "Opción: Entre 40 y 80 (solo cambia lo que se ve)",
+    "d": "Entre 40 y 80"
+  },
+  {
+    "k": "presu.op10",
+    "s": "Cotizador de eventos",
+    "l": "Opción: Entre 80 y 120 (solo cambia lo que se ve)",
+    "d": "Entre 80 y 120"
+  },
+  {
+    "k": "presu.op11",
+    "s": "Cotizador de eventos",
+    "l": "Opción: Este mes (solo cambia lo que se ve)",
+    "d": "Este mes"
+  },
+  {
+    "k": "presu.op12",
+    "s": "Cotizador de eventos",
+    "l": "Opción: El mes que viene (solo cambia lo que se ve)",
+    "d": "El mes que viene"
+  },
+  {
+    "k": "presu.op13",
+    "s": "Cotizador de eventos",
+    "l": "Opción: Para fin de año (solo cambia lo que se ve)",
+    "d": "Para fin de año"
+  },
+  {
+    "k": "presu.op14",
+    "s": "Cotizador de eventos",
+    "l": "Opción: Todavía no sé (solo cambia lo que se ve)",
+    "d": "Todavía no sé"
+  },
+  {
+    "k": "presu.op15",
+    "s": "Cotizador de eventos",
+    "l": "Opción: La Cava (solo cambia lo que se ve)",
+    "d": "La Cava"
+  },
+  {
+    "k": "presu.op16",
+    "s": "Cotizador de eventos",
+    "l": "Opción: Selvaggio entero (solo cambia lo que se ve)",
+    "d": "Selvaggio entero"
+  },
+  {
+    "k": "presu.op17",
+    "s": "Cotizador de eventos",
+    "l": "Opción: Lo que nos recomienden (solo cambia lo que se ve)",
+    "d": "Lo que nos recomienden"
+  },
+  {
+    "k": "presu.titulo1",
+    "s": "Cotizador de eventos",
+    "l": "Título",
+    "d": "Pedí tu"
   }
 ];
