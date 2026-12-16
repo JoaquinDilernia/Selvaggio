@@ -39,7 +39,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  max-width: 640px;
+  max-width: 1040px;
 }
 .formTitle { font-size: var(--font-size-md); font-weight: 600; color: var(--color-text); margin: 0; }
 
@@ -139,7 +139,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
-  max-width: 720px;
+  max-width: 820px;
 }
 .detailHead { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); }
 
@@ -240,4 +240,100 @@
 @media (max-width: 900px) {
   .tableHead { display: none; }
   .tableRow { grid-template-columns: 1fr; gap: var(--space-2); }
+}
+
+/* ---- Composer: elegir plantilla vs crear nueva (portado de ALTORANCHO) ---- */
+.modeSwitch { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.composeGrid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--space-4); align-items: start; }
+.composeMain { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+@media (max-width: 900px) { .composeGrid { grid-template-columns: 1fr; } }
+
+.ordersFilterLabel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-block-start: var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+  cursor: pointer;
+  width: fit-content;
+}
+.advInput {
+  height: 30px;
+  width: 64px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+  outline: none;
+}
+.advInput:focus { border-color: var(--color-primary-light); }
+.warning {
+  margin: var(--space-1) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+}
+
+.statusRejected { background: var(--color-error-bg); color: var(--color-error); }
+.statusWaiting { background: var(--color-warning-bg); color: var(--color-warning); }
+
+.imageRow { display: flex; align-items: center; gap: var(--space-3); }
+.imageRow label { display: inline-flex; align-items: center; }
+.imageThumb { width: 96px; height: 96px; object-fit: cover; border-radius: var(--radius-md); border: 1px solid var(--color-border); }
+
+.testBox { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4); border: 1px dashed var(--color-border); border-radius: var(--radius-md); background: var(--color-surface-alt); }
+.testBox > button { align-self: flex-start; }
+.textareaInput {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  resize: vertical;
+  outline: none;
+}
+.testResults { list-style: none; margin: 0; padding: 0; font-size: var(--font-size-sm); display: flex; flex-direction: column; gap: var(--space-1); }
+.testOk { color: var(--color-status-resolved); }
+.testFail { color: var(--color-error); }
+
+.sendBox { display: flex; flex-direction: column; gap: var(--space-2); align-items: flex-start; }
+
+/* ---- Envío por tandas ---- */
+.progressBox, .alertBox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+}
+.progressBox { background: var(--color-status-escalated-bg); border: 1px solid var(--color-border); }
+.alertBox { background: var(--color-error-bg); border: 1px solid var(--color-error); }
+.actionsRow { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.btnDangerText { color: var(--color-error); }
+
+.errorsBox { display: flex; flex-direction: column; gap: var(--space-3); }
+.errorsHead { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
+.errorsTable { width: 100%; border-collapse: collapse; font-size: var(--font-size-sm); color: var(--color-text); }
+.errorsTable td { padding: var(--space-2); border-bottom: 1px solid var(--color-border); vertical-align: top; }
+.errorCode { font-family: var(--font-mono, monospace); color: var(--color-text-muted); white-space: nowrap; width: 1%; }
+.errorCount { font-weight: 700; text-align: right; width: 1%; white-space: nowrap; }
+.retryTag {
+  margin-inline-start: var(--space-2);
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+  background: var(--color-status-resolved-bg);
+  color: var(--color-status-resolved);
+  font-size: 10px;
+  font-weight: 600;
 }
