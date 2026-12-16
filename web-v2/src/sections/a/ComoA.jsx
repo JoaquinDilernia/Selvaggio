@@ -12,7 +12,7 @@ export default function ComoA() {
     <section id="como" className="a-sec a-sec--light">
       <div className="a-inner">
         <header className="a-head reveal">
-          <p className="a-eyebrow">{t('como.kicker', 'El proceso')}</p>
+          <p className="a-eyebrow">{t('como.kicker', 'Concepto')}</p>
           <h2 className="a-title">{t('como.titulo', 'Así de simple.')}</h2>
         </header>
         <ol className="a-steps">

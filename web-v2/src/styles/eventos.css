@@ -14,7 +14,8 @@
 .ev-card:hover{transform:translateY(-6px);box-shadow:0 24px 50px rgba(68,10,51,.18)}
 .ev-card:focus-visible{outline:2px solid #440A33;outline-offset:3px}
 .ev-card__img{position:relative;display:block;aspect-ratio:4/5;background:#D9D2C4;overflow:hidden}
-.ev-card__img img{width:100%;height:100%;object-fit:cover;display:block;transition:transform 1.2s cubic-bezier(.2,.7,.2,1)}
+.ev-card__img img{width:100%;height:100%;object-fit:contain;display:block;transition:transform 1.2s cubic-bezier(.2,.7,.2,1)}
+.ev-card__img:has(img){background:#0B0909}
 .ev-card:hover .ev-card__img img{transform:scale(1.05)}
 .ev-card__sinimg{display:flex;align-items:center;justify-content:center;height:100%;padding:24px;text-align:center;font-family:'Cormorant Garamond',Georgia,serif;font-size:34px;color:#440A33}
 .ev-card__img .ev-ficha{position:absolute;top:14px;left:14px}

@@ -33,11 +33,22 @@ function introYaVista() {
   try { return sessionStorage.getItem('v2-intro') === '1'; } catch { return false; }
 }
 
-export default function Home() {
+// Links de la web vieja (difusiones, bot, Google): /reserva-cava, /reserva-mesas y
+// /#/reserva-cava abren la reserva; /eventos baja a la agenda.
+function reservaDelLink(abrir) {
+  if (abrir) return abrir;
+  const h = typeof window !== 'undefined' ? window.location.hash : '';
+  if (h === '#/reserva-cava') return 'cava';
+  if (h === '#/reserva-mesas') return 'mesa';
+  return null;
+}
+
+export default function Home({ abrir = null, ir = null }) {
   const navigate = useNavigate();
   const raiz = useRef(null);
-  const [intro, setIntro] = useState(() => !introYaVista());
-  const [reserva, setReserva] = useState(null); // 'mesa' | 'evento' | 'cava' | null
+  const reservaInicial = reservaDelLink(abrir);
+  const [intro, setIntro] = useState(() => !reservaInicial && !ir && !introYaVista());
+  const [reserva, setReserva] = useState(reservaInicial); // 'mesa' | 'evento' | 'cava' | null
   const [eventoElegido, setEventoElegido] = useState('');
   const [eventos, setEventos] = useState(null);
   const contenido = useContenido();
@@ -78,6 +89,13 @@ export default function Home() {
     const img = raiz.current?.querySelector('#reservar .rimg2');
     if (prox && img) img.src = prox.imagen;
   }, [eventos]);
+
+  // /eventos: baja a la sección cuando ya está en pantalla.
+  useEffect(() => {
+    if (!ir) return undefined;
+    const t = setTimeout(() => document.getElementById(ir)?.scrollIntoView({ behavior: 'instant', block: 'start' }), 300);
+    return () => clearTimeout(t);
+  }, [ir, eventos]);
 
   const cerrarReserva = useCallback(() => { setReserva(null); setEventoElegido(''); }, []);
   const reservarEvento = useCallback((id) => { setEventoElegido(id); setReserva('evento'); }, []);

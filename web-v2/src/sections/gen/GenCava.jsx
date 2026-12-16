@@ -26,7 +26,7 @@ export default function GenCava() {
             <ul style={{ listStyle: "none", margin: "14px 0 0", padding: "0", borderTop: "1px solid rgba(237,233,226,.15)" }}>
               <li style={{ display: "flex", gap: "12px", alignItems: "baseline", padding: "11px 0", borderBottom: "1px solid rgba(237,233,226,.15)", fontSize: "16px", color: "#E7DDE2" }}>
                 <span aria-hidden="true" style={{ color: "#C9A27E" }}>✦</span>
-                <span data-txt="cava.item1">{t("cava.item1", "Todo incluido: comida, maridaje y agua")}</span>
+                <span data-txt="cava.item1">{t("cava.item1", "Todo incluido: gastronomía, espacio exclusivo, maridaje libre.")}</span>
               </li>
               <li style={{ display: "flex", gap: "12px", alignItems: "baseline", padding: "11px 0", borderBottom: "1px solid rgba(237,233,226,.15)", fontSize: "16px", color: "#E7DDE2" }}>
                 <span aria-hidden="true" style={{ color: "#C9A27E" }}>✦</span>

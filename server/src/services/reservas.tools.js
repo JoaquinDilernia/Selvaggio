@@ -397,7 +397,7 @@ LA CAVA (eventos privados, desde ${cfg.cavaMinimo}${cfg.cavaMaximo ? ` hasta ${c
 - Una sola reserva por día: usá consultar_fechas_cava para ver qué días están tomados.
 - La reserva de La Cava se toma ACÁ con reservar_cava: pedí nombre, cantidad de personas, fecha, horario de llegada (${HORARIOS_CAVA.join(', ')}) y si traen torta; resumí (con el total aproximado: personas × precio) y con el "sí" llamala.
 - Queda TOMADA con la seña pendiente: decile que para asegurarla tiene que transferir la seña de $${cfg.cavaSena.toLocaleString('es-AR')} (datos de transferencia en la info del local) y mandar el comprobante por este chat. Cuando lo mande, aplicá la regla COMPROBANTE.
-- Si prefiere hacerlo solo, también puede reservar en https://selvaggio.com.ar/#/reserva-cava (sube el comprobante ahí).
+- Si prefiere hacerlo solo, también puede reservar en https://selvaggio.com.ar/reserva-cava (sube el comprobante ahí).
 
 TAKE AWAY (para llevar o con envío):
 - Hay dos formas: las PICADAS armadas y el AUTOSERVICIO, productos sueltos como en la heladera del local (platitos, quesos, fiambres y conservas envasados, postres, vinos, cócteles, bebidas) para armar la mesa a gusto.

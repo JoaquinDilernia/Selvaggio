@@ -13,7 +13,7 @@ export const CATALOGO_TEXTOS = [
     "k": "inicio.texto",
     "s": "Inicio",
     "l": "Texto principal",
-    "d": "Wine bar de autoservicio en Las Lomas de San Isidro. Elegís el vino y la tabla de nuestras heladeras, y te lo servimos en la mesa."
+    "d": "Wine bar autoservicio en Las Lomas de San Isidro. Elegís el vino y la tabla de nuestras heladeras, y te lo servimos en la mesa."
   },
   {
     "k": "inicio.boton1",
@@ -29,49 +29,49 @@ export const CATALOGO_TEXTOS = [
   },
   {
     "k": "como.kicker",
-    "s": "Cómo funciona",
+    "s": "Concepto",
     "l": "Volanta",
-    "d": "El proceso"
+    "d": "Concepto"
   },
   {
     "k": "como.titulo",
-    "s": "Cómo funciona",
+    "s": "Concepto",
     "l": "Título",
     "d": "Así de simple."
   },
   {
     "k": "como.paso1Titulo",
-    "s": "Cómo funciona",
+    "s": "Concepto",
     "l": "Paso 1 · título",
     "d": "Reservá tu lugar"
   },
   {
     "k": "como.paso1Texto",
-    "s": "Cómo funciona",
+    "s": "Concepto",
     "l": "Paso 1 · texto",
     "d": "Elegí fecha, horario y cantidad de personas. Online, sin llamadas, sin esperas."
   },
   {
     "k": "como.paso2Titulo",
-    "s": "Cómo funciona",
+    "s": "Concepto",
     "l": "Paso 2 · título",
     "d": "Elegí y servite"
   },
   {
     "k": "como.paso2Texto",
-    "s": "Cómo funciona",
+    "s": "Concepto",
     "l": "Paso 2 · texto",
     "d": "Explorá +150 vinos en la cava autoservicio y armá tu picada con quesos y fiambres seleccionados."
   },
   {
     "k": "como.paso3Titulo",
-    "s": "Cómo funciona",
+    "s": "Concepto",
     "l": "Paso 3 · título",
     "d": "Disfrutá sin apuros"
   },
   {
     "k": "como.paso3Texto",
-    "s": "Cómo funciona",
+    "s": "Concepto",
     "l": "Paso 3 · texto",
     "d": "Tu mesa, tu ritmo, tu momento. El espacio está diseñado para que te quedes el tiempo que necesitás."
   },
@@ -116,7 +116,7 @@ export const CATALOGO_TEXTOS = [
     "k": "cava.item1",
     "s": "La Cava",
     "l": "Punto 1",
-    "d": "Todo incluido: comida, maridaje y agua"
+    "d": "Todo incluido: gastronomía, espacio exclusivo, maridaje libre."
   },
   {
     "k": "cava.item2",

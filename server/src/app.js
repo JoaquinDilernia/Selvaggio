@@ -65,7 +65,8 @@ iniciarWorkerDifusiones();
 const allowedOrigins = [
   'http://localhost:5173',
   'http://localhost:3000', // landing en dev (login de admin/caja/cocina)
-  'http://localhost:5174', 'https://v2.selvaggio.com.ar', // web v2 (dev y prueba)
+  'http://localhost:5174', 'https://v2.selvaggio.com.ar', // web v2 (dev y subdominio viejo)
+  'https://selvaggio.com.ar', 'https://www.selvaggio.com.ar', // web principal (v2 desde 16/12)
   ...(process.env.FRONTEND_URL ? process.env.FRONTEND_URL.split(',').map(s => s.trim()) : []),
 ].filter(Boolean);
 

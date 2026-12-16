@@ -5,6 +5,7 @@ import { prepararImagen, METADATA_CACHE } from '../../utils/subirArchivos';
 import { db, storage } from '../../firebase/config';
 import { authFetch, BASE_URL } from '../../../lib/api';
 import { avisoSerie, fechasSerie, hoyAR } from '../../../lib/eventosFijos';
+import { FormatoAyuda, VistaFormato } from '../FormatoImagen';
 
 const AVISO = { fontSize: 13, color: '#9a3412', background: '#fff1e6', border: '1px solid #f5c9a8', padding: '8px 12px', borderRadius: 6, margin: '0 0 12px' };
 
@@ -545,12 +546,11 @@ function EventosTab() {
           </div>
 
           <div className="cal-form__field">
-            <label>Imagen</label>
+            <label>Imagen (flyer)</label>
+            <FormatoAyuda />
             <input type="file" accept="image/*" onChange={handleImage} />
             {uploading && <p style={{ fontSize: 13, color: '#6b635a' }}>Subiendo imagen…</p>}
-            {form.imagen && (
-              <img src={form.imagen} alt="preview" style={{ marginTop: 8, maxWidth: 200, borderRadius: 6 }} />
-            )}
+            <VistaFormato src={form.imagen} />
           </div>
 
           <div className="cal-form__field">
@@ -578,17 +578,17 @@ function EventosTab() {
               <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 12 }}>
                 <div>
                   <label style={{ fontSize: 13, color: '#6b635a', display: 'block', marginBottom: 4 }}>Imagen del popup (si no se sube, usa la imagen del evento)</label>
+                  <FormatoAyuda />
                   <input type="file" accept="image/*" onChange={handlePopupImage} />
                   {uploadingPopup && <p style={{ fontSize: 13, color: '#6b635a' }}>Subiendo imagen…</p>}
                   {form.popupImagen && (
-                    <div style={{ marginTop: 8, position: 'relative', display: 'inline-block' }}>
-                      <img src={form.popupImagen} alt="popup preview" style={{ maxWidth: 200, borderRadius: 6 }} />
+                    <VistaFormato src={form.popupImagen}>
                       <button
                         type="button"
                         onClick={() => setForm(prev => ({ ...prev, popupImagen: '' }))}
                         style={{ position: 'absolute', top: 4, right: 4, background: '#c62828', color: '#fff', border: 'none', borderRadius: '50%', width: 22, height: 22, cursor: 'pointer', fontSize: 12 }}
                       >✕</button>
-                    </div>
+                    </VistaFormato>
                   )}
                 </div>
                 <div>

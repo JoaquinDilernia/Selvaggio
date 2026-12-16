@@ -5,13 +5,13 @@ import { BASE_URL } from '../../lib/api.js';
 import { Toast, CampoFoto, CEPAS_VA_CON } from './twComunes.jsx';
 import './AdminTakeAway.css';
 
-// Contenido de la web nueva (v2.selvaggio.com.ar), 6/12: platos de "Nuestra
+// Contenido de la web nueva (selvaggio.com.ar; antes v2.selvaggio.com.ar), 6/12: platos de "Nuestra
 // gastronomía", el juego de maridaje y contacto/horarios del pie.
 // Se guarda en selvaggio_configuracion/web_v2; lo que no se cargó sale del
 // diseño original (server/src/services/contenidoWeb.js). La web tarda hasta
 // 1 minuto en mostrar los cambios (caché del server).
 const REF = () => doc(db, 'selvaggio_configuracion', 'web_v2');
-const WEB_V2 = 'https://v2.selvaggio.com.ar';
+const WEB_V2 = 'https://selvaggio.com.ar';
 const absoluta = (u) => (u && u.startsWith('/assets/') ? WEB_V2 + u : u);
 const TIPOS = ['Tinto', 'Tinto liviano', 'Blanco', 'Rosado', 'Burbujas'];
 
@@ -56,7 +56,7 @@ export default function AdminWebV2() {
   return (
     <div>
       <p className="atw__auto-ayuda">
-        Lo que se edita acá se ve en la web nueva (<a href={WEB_V2} target="_blank" rel="noopener noreferrer">v2.selvaggio.com.ar</a>).
+        Lo que se edita acá se ve en la web nueva (<a href={WEB_V2} target="_blank" rel="noopener noreferrer">selvaggio.com.ar</a>).
         Si una pestaña nunca se guardó, muestra lo del diseño original.
       </p>
       <div className="atw__subtabs">

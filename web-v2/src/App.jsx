@@ -4,6 +4,15 @@ import Home from './pages/Home.jsx';
 import TakeAway from './pages/TakeAway.jsx';
 import Seguimiento from './pages/Seguimiento.jsx';
 import { EN_PRUEBA } from './api.js';
+import Terminos from './legales/Terminos.jsx';
+import Privacidad from './legales/Privacidad.jsx';
+
+// La web vieja tenía el admin, la caja y la cocina en este dominio: ahora viven en el panel.
+const PANEL = 'https://panel.selvaggio.com.ar';
+function AlPanel({ a }) {
+  useEffect(() => { window.location.replace(PANEL + a); }, [a]);
+  return null;
+}
 
 function ScrollArriba() {
   const { pathname, hash } = useLocation();
@@ -20,6 +29,15 @@ export default function App() {
         <Route path="/" element={<Home />} />
         <Route path="/take-away" element={<TakeAway />} />
         <Route path="/take-away/seguimiento" element={<Seguimiento />} />
+        <Route path="/terminos" element={<Terminos />} />
+        <Route path="/privacidad" element={<Privacidad />} />
+        <Route path="/reserva-cava" element={<Home abrir="cava" />} />
+        <Route path="/reserva-mesas" element={<Home abrir="mesa" />} />
+        <Route path="/eventos" element={<Home ir="eventos" />} />
+        <Route path="/admin" element={<AlPanel a="/hub" />} />
+        <Route path="/admin-contenidos" element={<AlPanel a="/contenido/web-v2" />} />
+        <Route path="/caja" element={<AlPanel a="/caja" />} />
+        <Route path="/cocina" element={<AlPanel a="/cocina" />} />
         <Route path="*" element={<Home />} />
       </Routes>
       {EN_PRUEBA && (

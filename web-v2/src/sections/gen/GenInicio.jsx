@@ -18,7 +18,7 @@ export default function GenInicio() {
       <header style={{ position: "absolute", top: "38px", left: "0", right: "0", zIndex: "5" }}>
         <div style={{ maxWidth: "1400px", margin: "0 auto", padding: "22px 40px", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px 32px" }}>
           <nav className="topnav" aria-label="Principal" style={{ display: "flex", flexWrap: "wrap", gap: "8px 22px" }}>
-            <a className="navlink" href="#como">Cómo funciona</a>
+            <a className="navlink" href="#como">Concepto</a>
             {' '}
             <a className="navlink" href="#cava">La Cava</a>
             {' '}
@@ -45,7 +45,7 @@ export default function GenInicio() {
         <div style={{ maxWidth: "1400px", margin: "0 auto" }}>
           <img className="up" src="/assets/logo-cream.png" alt="Selvaggio" style={{ width: "clamp(260px, 34vw, 500px)", height: "auto", display: "block" }} />
           {' '}
-          <p className="up d1" data-txt="inicio.texto" style={{ margin: "16px 0 0", maxWidth: "560px", fontSize: "clamp(16px, 1.5vw, 20px)", lineHeight: "1.6", color: "#F1E8EC" }}>{t("inicio.texto", "Wine bar de autoservicio en Las Lomas de San Isidro. Elegís el vino y la tabla de nuestras heladeras, y te lo servimos en la mesa.")}</p>
+          <p className="up d1" data-txt="inicio.texto" style={{ margin: "16px 0 0", maxWidth: "560px", fontSize: "clamp(16px, 1.5vw, 20px)", lineHeight: "1.6", color: "#F1E8EC" }}>{t("inicio.texto", "Wine bar autoservicio en Las Lomas de San Isidro. Elegís el vino y la tabla de nuestras heladeras, y te lo servimos en la mesa.")}</p>
           {' '}
           <div className="up d2" style={{ marginTop: "26px", display: "flex", flexWrap: "wrap", gap: "10px" }}>
             <a className="btn btn-cream" data-txt="inicio.boton1" href="#reservar" data-reserva="mesa" style={{ display: "inline-flex", alignItems: "center", minHeight: "52px", padding: "0 28px", border: "1px solid #EDE9E2", textDecoration: "none", fontFamily: "Jost, sans-serif", fontWeight: "500", fontSize: "13px", letterSpacing: ".24em", textTransform: "uppercase", background: "#EDE9E2", color: "#440A33" }}>{t("inicio.boton1", "Reservá")}</a>

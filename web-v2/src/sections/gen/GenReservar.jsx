@@ -14,11 +14,11 @@ export default function GenReservar() {
             <span data-txt="reservar.titulo2" style={{ display: "block", fontFamily: "'Pinyon Script', cursive", fontSize: "clamp(44px, 4.4vw, 68px)", lineHeight: "1.1", color: "#C9A27E" }}>{t("reservar.titulo2", "reservar?")}</span>
           </h2>
           {' '}
-          <div className="rpic" style={{ position: "relative", marginTop: "34px", flex: "1", minHeight: "340px", overflow: "hidden" }}>
-            <img className="rimg rimg1" src="/assets/n-patio.jpg" alt="El patio de noche con luces" style={{ position: "absolute", inset: "0", width: "100%", height: "100%", objectFit: "cover" }} />
-            <img className="rimg rimg2" src="/assets/n-salmon.jpg" alt="Un evento de la agenda de Selvaggio" style={{ position: "absolute", inset: "0", width: "100%", height: "100%", objectFit: "cover" }} />
-            <img className="rimg rimg3" src="/assets/cava-table.jpg" alt="La mesa de madera de La Cava" style={{ position: "absolute", inset: "0", width: "100%", height: "100%", objectFit: "cover" }} />
-            <img className="rimg rimg4" src="/assets/n-mirrors.jpg" alt="Rincón del salón con espejos dorados" style={{ position: "absolute", inset: "0", width: "100%", height: "100%", objectFit: "cover" }} />
+          <div className="rpic" style={{ position: "relative", marginTop: "34px", flex: "1", minHeight: "340px", overflow: "hidden", background: "#0B0909" }}>
+            <img className="rimg rimg1" src="/assets/n-patio.jpg" alt="El patio de noche con luces" style={{ position: "absolute", inset: "0", width: "100%", height: "100%", objectFit: "contain", objectPosition: "center" }} />
+            <img className="rimg rimg2" src="/assets/n-salmon.jpg" alt="Un evento de la agenda de Selvaggio" style={{ position: "absolute", inset: "0", width: "100%", height: "100%", objectFit: "contain", objectPosition: "center" }} />
+            <img className="rimg rimg3" src="/assets/cava-table.jpg" alt="La mesa de madera de La Cava" style={{ position: "absolute", inset: "0", width: "100%", height: "100%", objectFit: "contain", objectPosition: "center" }} />
+            <img className="rimg rimg4" src="/assets/n-mirrors.jpg" alt="Rincón del salón con espejos dorados" style={{ position: "absolute", inset: "0", width: "100%", height: "100%", objectFit: "contain", objectPosition: "center" }} />
           </div>
         </div>
         {' '}
