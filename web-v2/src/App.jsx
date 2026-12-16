@@ -10,7 +10,8 @@ import Privacidad from './legales/Privacidad.jsx';
 // La web vieja tenía el admin, la caja y la cocina en este dominio: ahora viven en el panel.
 const PANEL = 'https://panel.selvaggio.com.ar';
 function AlPanel({ a }) {
-  useEffect(() => { window.location.replace(PANEL + a); }, [a]);
+  // El hosting del panel no resuelve rutas profundas: se entra por la raíz y el panel lleva a cada uno a lo suyo.
+  useEffect(() => { window.location.replace(PANEL + '/'); }, [a]);
   return null;
 }
 
