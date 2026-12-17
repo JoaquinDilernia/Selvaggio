@@ -413,7 +413,7 @@ export async function eventosPublicos({ now = new Date() } = {}) {
       imagen: e.imagen || null,
       esPago: e.esPago === true ? true : e.esPago === false ? false : null,
       ...(e.esPago === true && { precio: String(e.precio ?? '').trim(), sena: String(e.sena ?? '').trim(), alias: String(e.alias ?? '').trim() }),
-      ...(e.ctaLink && !esLinkWhatsApp(e.ctaLink) && { linkExterno: e.ctaLink, linkTexto: e.ctaTexto || null }),
+      ...(e.ctaLink && !seReservaAca(e.ctaLink) && { linkExterno: e.ctaLink, linkTexto: e.ctaTexto || null }),
     }));
 }
 
@@ -704,7 +704,9 @@ export function eventoParaBot(e) {
     ...pagoDelEvento(e),
     // El botón "Reservar" de la web suele ser un link a NUESTRO WhatsApp:
     // pasárselo al cliente que ya está en este chat lo trae de vuelta acá.
-    ...(e.ctaLink && (esLinkWhatsApp(e.ctaLink) ? { reservaPorEsteChat: true } : { link: e.ctaLink })),
+    // Lo mismo si el link es nuestra propia página de reservas (selvaggio.com.ar/#/reserva-mesas):
+    // mandarlo no sirve, el evento se reserva desde el chat.
+    ...(e.ctaLink && (seReservaAca(e.ctaLink) ? { reservaPorEsteChat: true } : { link: e.ctaLink })),
   };
 }
 
@@ -718,6 +720,20 @@ function pagoDelEvento(e) {
   }
   // Sin precio cargado no hay nada que decir (el bot no tiene que inventarlo).
   return pago.precio ? { pago } : {};
+}
+
+// Link a nuestra web que no sea La Cava (que tiene su propio formulario con
+// comprobante): la home, /reserva-mesas, #/reserva-mesas, /eventos… Ahí el
+// evento se elige dentro del formulario de reservas, no hace falta salir.
+export function esLinkReservaPropia(url) {
+  const u = String(url ?? '').trim();
+  if (!/^(https?:\/\/)?((www|v2)\.)?selvaggio\.com\.ar(\/|$|#|\?)/i.test(u)) return false;
+  return !/reserva-cava|cava/i.test(u.replace(/^[^/]*\/\/[^/#?]+/, ''));
+}
+
+/** El evento se reserva sin salir: por este chat (bot) o en el formulario de la web. */
+export function seReservaAca(url) {
+  return esLinkWhatsApp(url) || esLinkReservaPropia(url);
 }
 
 export function esLinkWhatsApp(url) {
