@@ -3,6 +3,7 @@ import { getDb } from './firebase.service.js';
 import { ahoraAR, isLive } from './reservas.service.js';
 import { toWaContactId } from './phone.js';
 import { colEscritura } from './testWrites.js';
+import { avisarPedidoTakeaway } from './avisosMail.js';
 import { CATEGORIAS_DEFAULT, DOC_CATEGORIAS, categoriaDe, normalizarCategorias, reglasCategorias } from './twCategorias.js';
 
 // Checkout de Take Away del lado del servidor. Hoy la landing calcula precios,
@@ -307,6 +308,7 @@ export async function crearPedidoTakeaway(body, { now = new Date(), origen = 'we
   });
 
   if (d.email && !sandbox) await upsertClientePedido(db, d).catch(e => console.error('[takeaway] upsert cliente:', e.message));
+  if (!sandbox) void avisarPedidoTakeaway({ ...d, ...envio, items, ...totales, numeroPedido, origen, instagramId });
   return { numeroPedido, items, ...totales, sandbox };
 }
 

@@ -1,5 +1,6 @@
 import { getDb } from './firebase.service.js';
 import { colEscritura } from './testWrites.js';
+import { avisarReserva } from './avisosMail.js';
 
 // Reservas de mesa y La Cava, del lado del servidor. Replica EXACTAMENTE las
 // reglas que hoy aplica la landing en el navegador (src/Reservas/*.jsx) para
@@ -308,6 +309,7 @@ export async function crearReservaMesa(datos, meta = {}, { now = new Date() } = 
   // modo live: en sandbox no se toca nada que vea la web.
   if (real && !prueba && r.email) await upsertCliente(r).catch(err => console.error('[reservas] upsert cliente:', err.message));
 
+  if (real && !prueba) void avisarReserva('mesa', { id: ref.id, ...r, origen: meta.origen ?? 'bot', ...camposCanal(meta) });
   return { id: ref.id, sandbox: !real, ...r, estado: 'confirmada' };
 }
 
@@ -387,6 +389,7 @@ export async function crearReservaEvento(datos, meta = {}, { now = new Date() } 
   };
   await ref.set(reserva);
   if (esWeb && !prueba && r.email) await upsertCliente(r).catch(err => console.error('[reservas] upsert cliente evento:', err.message));
+  if (!prueba) void avisarReserva('evento', { id: ref.id, ...reserva });
   return { id: ref.id, ...reserva };
 }
 
@@ -586,6 +589,7 @@ export async function crearReservaCava(datos, { comprobanteUrl, comprobantePath,
   });
 
   if (r.email && !pruebaV2) await upsertCliente({ ...r, apellido: r.apellido ?? '' }).catch(e => console.error('[reservas] upsert cliente cava:', e.message));
+  if (!pruebaV2) void avisarReserva('cava', { id: ref.id, ...r, origen: 'web' });
   return { id: ref.id, ...r, estado: 'confirmada' };
 }
 
@@ -615,6 +619,7 @@ export async function crearReservaCavaBot(datos, meta = {}, { now = new Date() }
     });
   });
   if (previa) return { ...previa, yaExistia: true };
+  void avisarReserva('cava', { id: ref.id, ...r, comentarios, senaPendiente: true, origen: 'bot', ...camposCanal(meta) });
   return { id: ref.id, ...r, estado: 'confirmada', senaPendiente: true, sena: cfg.cavaSena, precioPersona: cfg.cavaPrecioPersona };
 }
 
