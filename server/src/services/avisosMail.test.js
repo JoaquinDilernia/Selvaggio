@@ -5,7 +5,7 @@ import { listaMails, sendMail } from './mail.service.js';
 
 beforeEach(() => {
   process.env.RESEND_API_KEY = 're_test';
-  process.env.MAIL_FROM = 'Selvaggio <reservas@techdi.com.ar>';
+  process.env.MAIL_FROM = 'Selvaggio <info@techdi.com.ar>';
   process.env.MAIL_REPLY_TO = 'local@ejemplo.com';
   process.env.MAIL_AVISOS = 'local@ejemplo.com';
   process.env.MAIL_COPIA = 'copia@ejemplo.com';
@@ -80,5 +80,5 @@ test('sendMail no repite en bcc a quien ya está en to', async () => {
   await sendMail({ to: ['a@x.com'], bcc: ['a@x.com', 'b@y.com'], subject: 's', html: 'h', text: 't' },
     async (_u, opts) => { body = JSON.parse(opts.body); return { ok: true, json: async () => ({ id: '1' }) }; });
   assert.deepEqual(body.bcc, ['b@y.com']);
-  assert.equal(body.from, 'Selvaggio <reservas@techdi.com.ar>');
+  assert.equal(body.from, 'Selvaggio <info@techdi.com.ar>');
 });

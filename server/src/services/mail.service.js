@@ -2,7 +2,7 @@
 // plan Pro). Reemplaza a EmailJS, que mandaba desde el navegador de la web vieja.
 // El dominio de MAIL_FROM tiene que estar verificado en Resend.
 //   RESEND_API_KEY=re_...
-//   MAIL_FROM="Selvaggio <reservas@techdi.com.ar>"
+//   MAIL_FROM="Selvaggio <info@techdi.com.ar>"
 //   MAIL_REPLY_TO=mail del local           (a dónde van las respuestas del cliente)
 //   MAIL_AVISOS=mail del local             (aviso de cada pedido de take away; varios separados por coma)
 //   MAIL_COPIA=dueño@...                  (copia oculta de cada mail de reserva y take away; varios por coma)
