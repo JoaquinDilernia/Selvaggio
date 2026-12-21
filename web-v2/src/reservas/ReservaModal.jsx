@@ -78,7 +78,7 @@ function Chips({ opciones, valor, onChange, multi = false, deshabilitadas = new 
   );
 }
 
-function Calendario({ fecha, onElegir, mes, setMes, tomadas = new Set(), cava = false }) {
+function Calendario({ fecha, onElegir, mes, setMes, tomadas = new Set(), cava = false, abiertos = [], cerrados = [] }) {
   const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
   const y = mes.getFullYear(); const mo = mes.getMonth();
   const primero = new Date(y, mo, 1).getDay();
@@ -88,7 +88,9 @@ function Calendario({ fecha, onElegir, mes, setMes, tomadas = new Set(), cava = 
   for (let i = 0; i < primero; i++) celdas.push(<span key={`v${i}`} />);
   for (let d = 1; d <= dias; d++) {
     const dt = new Date(y, mo, d); const k = iso(dt);
-    const pasado = dt < hoy; const lunes = dt.getDay() === 1; const tomada = tomadas.has(k);
+    const pasado = dt < hoy; const tomada = tomadas.has(k);
+    // Lunes cerrado salvo que el admin lo abra en el calendario; 'cerrar' bloquea cualquier día.
+    const lunes = (dt.getDay() === 1 && !abiertos.includes(k)) || cerrados.includes(k);
     celdas.push(
       <button
         key={k} type="button" disabled={pasado || lunes || tomada}
@@ -415,6 +417,7 @@ export default function ReservaModal({ tipo: tipoInicial = 'mesa', eventoInicial
                     <Campo label={tipo === 'cava' ? 'Fecha del evento' : 'Fecha'} req>
                       <Calendario
                         fecha={fecha} mes={mes} setMes={setMes} cava={tipo === 'cava'}
+                        abiertos={cfg?.diasAbiertos ?? []} cerrados={cfg?.diasCerrados ?? []}
                         tomadas={tipo === 'cava' ? tomadas : undefined}
                         onElegir={(k) => { setFecha(k); setHora(''); setError(''); }}
                       />

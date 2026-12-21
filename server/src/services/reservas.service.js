@@ -421,9 +421,18 @@ export async function eventosPublicos({ now = new Date() } = {}) {
 }
 
 /** Lo que la web necesita de la capacidad (Gestión → Capacidad del panel). */
-export async function configPublica() {
-  const c = await configReservas();
+export async function configPublica({ now = new Date() } = {}) {
+  const hoy = ahoraAR(now).fecha;
+  const [c, cal] = await Promise.all([
+    configReservas(),
+    getDb().collection(COL.calendario).where('fecha', '>=', hoy).get(),
+  ]);
+  // Días especiales del calendario del admin: la web habilita un lunes con
+  // tipo 'abrir' y bloquea cualquier día con tipo 'cerrar'.
+  const especiales = cal.docs.map(d => d.data()).filter(e => FECHA_RE.test(e.fecha || ''));
   return {
+    diasAbiertos: especiales.filter(e => e.tipo === 'abrir').map(e => e.fecha).sort(),
+    diasCerrados: especiales.filter(e => e.tipo === 'cerrar').map(e => e.fecha).sort(),
     mesaMaximo: c.mesaMaximo,
     cavaMinimo: c.cavaMinimo,
     cavaMaximo: c.cavaMaximo,
