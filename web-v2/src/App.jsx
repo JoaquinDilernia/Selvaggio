@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Routes, Route, useLocation } from 'react-router-dom';
 import Home from './pages/Home.jsx';
 import TakeAway from './pages/TakeAway.jsx';
@@ -6,6 +6,7 @@ import Seguimiento from './pages/Seguimiento.jsx';
 import { EN_PRUEBA } from './api.js';
 import Terminos from './legales/Terminos.jsx';
 import Privacidad from './legales/Privacidad.jsx';
+import { pagina, escucharWhatsApp } from './tracking.js';
 
 // La web vieja tenía el admin, la caja y la cocina en este dominio: ahora viven en el panel.
 const PANEL = 'https://panel.selvaggio.com.ar';
@@ -22,10 +23,21 @@ function ScrollArriba() {
   return null;
 }
 
+// Medición: page_view propio en cada ruta + PageView de Meta en las navegaciones
+// internas (el primero lo manda index.html) + WhatsAppClick en todos los links a WhatsApp.
+function Medicion() {
+  const { pathname } = useLocation();
+  const primera = useRef(true);
+  useEffect(() => { pagina(pathname, primera.current); primera.current = false; }, [pathname]);
+  useEffect(() => escucharWhatsApp(), []);
+  return null;
+}
+
 export default function App() {
   return (
     <>
       <ScrollArriba />
+      <Medicion />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/take-away" element={<TakeAway />} />

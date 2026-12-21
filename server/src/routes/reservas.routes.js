@@ -8,6 +8,8 @@ import {
 import { previewCupon, crearPedidoTakeaway, listarPedidosBot, catalogoPublico, horariosRetiro, cotizarPedido, COL_PRUEBA_V2 } from '../services/takeaway.service.js';
 import { subirArchivo } from '../services/storage.service.js';
 import { galeriaPublica, prensaPublica, crearPostulacion, contenidoPublico } from '../services/webPublica.service.js';
+import { registrarEventoWeb } from '../services/webAnalytics.service.js';
+import express from 'express';
 
 // Comprobantes: imagen (ya comprimida en el navegador) o PDF, hasta 10 MB.
 const uploadComprobante = multer({
@@ -33,6 +35,21 @@ function rateLimit(req, res, next) {
   arr.push(now); hits.set(req.ip, arr);
   next();
 }
+// Analítica de la web v2 (sendBeacon manda text/plain). Va antes del límite
+// general para no comerle cupo a las reservas; tiene su propio tope.
+const eventosWeb = new Map();
+publicReservasRouter.post('/analytics', express.text({ type: '*/*', limit: '2kb' }), (req, res) => {
+  const now = Date.now();
+  const arr = (eventosWeb.get(req.ip) ?? []).filter(t => now - t < 60_000);
+  if (arr.length >= 120) return res.status(429).end();
+  arr.push(now); eventosWeb.set(req.ip, arr);
+  let body = req.body;
+  if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = null; } }
+  registrarEventoWeb(body)
+    .then(() => res.status(204).end())
+    .catch(err => { res.status(err.status ?? 500).end(); if (!err.status) console.error('[analytics]', err.message); });
+});
+
 publicReservasRouter.use(rateLimit);
 
 // Altas: 5 cada 10 minutos por IP (una familia reservando dos veces pasa;

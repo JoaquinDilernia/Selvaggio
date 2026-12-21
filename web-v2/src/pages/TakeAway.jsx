@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api, pesos, waLink } from '../api.js';
+import * as medir from '../tracking.js';
 import ArmarPicada from '../takeaway/ArmarPicada.jsx';
 import Experiencia from '../takeaway/Experiencia.jsx';
 import Autoservicio from '../takeaway/Autoservicio.jsx';
@@ -56,6 +57,7 @@ export default function TakeAway() {
   const ir = useCallback((p) => { setToast(null); setParams(p === 'inicio' ? {} : { paso: p }); }, [setParams]);
   // Al cambiar de paso la pantalla vuelve arriba.
   useEffect(() => { window.scrollTo(0, 0); }, [paso]);
+  useEffect(() => { medir.verTakeAway(); }, []);
 
   const cargar = useCallback(() => {
     setErrorCatalogo('');
@@ -102,6 +104,7 @@ export default function TakeAway() {
   }
 
   function sumarAdicional(a, { silencioso } = {}) {
+    medir.agregarAlCarrito({ id: a.id, nombre: a.nombre, precio: a.precio });
     const primera = !carrito.some((x) => x.adicionalId === a.id);
     setCarrito((c) => {
       const ya = c.find((x) => x.adicionalId === a.id);
@@ -132,6 +135,10 @@ export default function TakeAway() {
       : [...c, { ...item, key: nuevaKey() }]));
     setBump((b) => b + 1);
     setHoja(key ? { tipo: 'pedido' } : null);
+    if (!key) {
+      const p = picadaPorId.get(item.picadaId);
+      medir.agregarAlCarrito({ id: item.picadaId, nombre: p ? nombrePicada(p) : 'Picada', precio: p?.precio != null ? p.precio * (item.cantidad || 1) : null });
+    }
     if (!key) avisar({ msg: <>Sumaste <b>{nombrePicada(picadaPorId.get(item.picadaId))}</b>.</> });
   }
 
@@ -147,6 +154,9 @@ export default function TakeAway() {
     setRespuestas(r);
     setBump((b) => b + 1);
     setHoja({ tipo: 'pedido' });
+    ls.forEach((l) => medir.agregarAlCarrito(l.tipo === 'picada'
+      ? { id: l.picada.id, nombre: nombrePicada(l.picada), precio: l.picada.precio * l.cantidad }
+      : { id: l.a.id, nombre: l.a.nombre, precio: l.a.precio * l.cantidad }));
   }
 
   function reempezar() {

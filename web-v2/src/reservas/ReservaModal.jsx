@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, pesos, EN_PRUEBA, waLink } from '../api.js';
 import { fechaLarga, rangoHora } from '../eventos/fechas.js';
+import * as medir from '../tracking.js';
 
 // Formulario de reservas del diseño (initReserva) en React, conectado al
 // sistema: mesas con cupo real, eventos de la agenda del admin y La Cava con
@@ -123,6 +124,19 @@ function Calendario({ fecha, onElegir, mes, setMes, tomadas = new Set(), cava = 
 
 export default function ReservaModal({ tipo: tipoInicial = 'mesa', eventoInicial = '', onClose }) {
   const [tipo, setTipo] = useState(tipoInicial);
+  // Medición: ViewContent al ver mesa/La Cava y InitiateCheckout al primer campo (una vez por pestaña).
+  const vistos = useRef(new Set());
+  const iniciados = useRef(new Set());
+  useEffect(() => {
+    if (vistos.current.has(tipo)) return;
+    vistos.current.add(tipo);
+    medir.verReserva(tipo);
+  }, [tipo]); // eslint-disable-line react-hooks/exhaustive-deps
+  const alPrimerCampo = () => {
+    if (iniciados.current.has(tipo)) return;
+    iniciados.current.add(tipo);
+    medir.inicioReserva(tipo);
+  };
   const [cfg, setCfg] = useState(null);
   const [eventos, setEventos] = useState(null);
   const [errorCarga, setErrorCarga] = useState('');
@@ -268,6 +282,7 @@ export default function ReservaModal({ tipo: tipoInicial = 'mesa', eventoInicial
       if (tipo === 'mesa') r = await api.reservarMesa({ ...base, fecha, horario: hora, preferencia: zona });
       else if (tipo === 'cava') r = await api.reservarCava(form({ fecha, horario: hora, traeTorta: torta, extras }));
       else r = await api.reservarEvento(paga ? form({ eventoId: ev.id }) : { ...base, eventoId: ev.id });
+      medir.reservaHecha(tipo, { id: r.id, personas: pers, fecha: tipo === 'evento' ? (r.fecha || ev?.fecha) : fecha, datos: base, evento: ev, sena: cfg?.cavaSena });
       setListo({ codigo: String(r.id || '').slice(0, 6).toUpperCase(), lineas: resumen(), total: lineaTotal(), paga });
       caja.current?.scrollTo?.({ top: 0 });
     } catch (e) {
@@ -290,7 +305,7 @@ export default function ReservaModal({ tipo: tipoInicial = 'mesa', eventoInicial
 
   return (
     <div
-      ref={caja} role="dialog" aria-modal="true" aria-label="Reservas"
+      ref={caja} role="dialog" aria-modal="true" aria-label="Reservas" data-medir={tipo === 'cava' ? 'cava' : 'autoservicio'}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
       style={{ position: 'fixed', inset: 0, zIndex: 96, background: 'rgba(21,17,19,.72)', padding: '24px 16px', overflowY: 'auto', display: 'flex' }}
     >
@@ -347,7 +362,7 @@ export default function ReservaModal({ tipo: tipoInicial = 'mesa', eventoInicial
                 </div>
               )}
 
-              <div className="rv-sec">
+              <div className="rv-sec" onFocusCapture={alPrimerCampo}>
                 <p className="rv-sectitle">Tus datos</p>
                 <div className="rv-grid">
                   <Campo label="Nombre" req><input className="rv-in" autoComplete="given-name" placeholder="Tu nombre" value={datos.nombre} onChange={setDato('nombre')} /></Campo>

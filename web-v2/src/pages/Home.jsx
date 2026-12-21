@@ -11,6 +11,7 @@ import GenPresuModal from '../sections/gen/GenPresuModal.jsx';
 import GenFooter from '../sections/gen/GenFooter15.jsx';
 import { initMaridaje, initPresupuesto } from '../legacy/disenoScripts.js';
 import ReservaModal from '../reservas/ReservaModal.jsx';
+import { clickReservar } from '../tracking.js';
 import EventosV2 from '../eventos/EventosV2.jsx';
 import { agruparEventos } from '../eventos/fechas.js';
 import { api } from '../api.js';
@@ -108,7 +109,7 @@ export default function Home({ abrir = null, ir = null }) {
     const href = a.getAttribute('href');
     if (href === '#armar') { e.preventDefault(); navigate('/take-away'); return; }
     const tipo = a.dataset.reserva;
-    if (TIPOS_RESERVA.has(tipo)) { e.preventDefault(); setReserva(tipo); }
+    if (TIPOS_RESERVA.has(tipo)) { e.preventDefault(); clickReservar(tipo); setReserva(tipo); }
   }
 
   return (

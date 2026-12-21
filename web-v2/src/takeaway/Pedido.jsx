@@ -1,8 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api, pesos } from '../api.js';
+import * as medir from '../tracking.js';
 import { fechasRetiro, etiquetaFecha } from './fechas.js';
 import Hoja from './Hoja.jsx';
 import Foto from './Foto.jsx';
+
+// Productos del carrito para Meta: id del catálogo (picada o adicional) y cantidad.
+const lineasMeta = (carrito) => carrito.map((i) => ({ id: i.picadaId || i.adicionalId, cantidad: i.cantidad }));
 
 const PAGOS = [
   { id: 'efectivo', nombre: 'Efectivo' },
@@ -63,7 +67,7 @@ export default function Pedido({ catalogo, carrito, lineas, subtotal, armado, al
             <>
               <div className="ta-tot"><div className="ta-tot__big"><span>Total</span><span>{pesos(subtotal)}</span></div></div>
               <p className="ta-mut ta-small">El descuento por efectivo y el cupón se aplican en el paso siguiente.</p>
-              <button type="button" className="ta-btn ta-btn--full" onClick={() => setEtapa('datos')}>Confirmar pedido</button>
+              <button type="button" className="ta-btn ta-btn--full" onClick={() => { medir.confirmarCarrito(lineasMeta(carrito), subtotal); setEtapa('datos'); }}>Confirmar pedido</button>
             </>
           )}
           {armado && <button type="button" className="ta-back ta-reempezar" onClick={onReempezar}>↺ Volver a empezar</button>}
@@ -138,6 +142,7 @@ function Checkout({ catalogo, carrito, lineas, onVolver, onListo }) {
         items,
         cuponId: cot?.cuponId || '',
       });
+      if (!r.sandbox) medir.pedidoHecho({ numeroPedido: r.numeroPedido, total: r.total, lineas: lineasMeta(carrito) }, f);
       onListo({ ...r, nombre: f.nombre, telefono: f.telefono, metodoEnvio: f.metodoEnvio, fechaRetiro: f.fechaRetiro, horaRetiro: f.horaRetiro, metodoPago: f.metodoPago });
     } catch (err) {
       setError(err.message);

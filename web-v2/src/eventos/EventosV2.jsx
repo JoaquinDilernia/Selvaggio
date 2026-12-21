@@ -3,6 +3,7 @@ import { pesos } from '../api.js';
 import { useTextos } from '../textos.js';
 import { agruparEventos, partesFecha, fechaLarga, rangoHora } from './fechas.js';
 import '../styles/eventos.css';
+import * as medir from '../tracking.js';
 
 // Sección "Eventos" (10/12, pedido de Sofi): la agenda del admin como tarjetas con
 // el flyer y la fecha grande. Tocar un evento abre el flyer ampliado con toda la
@@ -122,7 +123,7 @@ export default function EventosV2({ eventos, onReservar }) {
             const precio = precioDe(e);
             const otras = e.fechas.length - 1;
             return (
-              <button key={e.id} type="button" className="ev-card" onClick={() => setAbierto(e)}>
+              <button key={e.id} type="button" className="ev-card" onClick={() => { setAbierto(e); medir.verEvento(e.titulo); }}>
                 <span className="ev-card__img">
                   {e.imagen ? <img src={e.imagen} alt="" loading="lazy" /> : <span className="ev-card__sinimg">{e.titulo}</span>}
                   <FichaFecha fecha={e.fecha} />

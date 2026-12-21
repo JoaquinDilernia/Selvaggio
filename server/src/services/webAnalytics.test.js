@@ -114,3 +114,22 @@ test('ocupacionCava: fechas tomadas y viernes/sábados libres, sin cerrados ni c
   assert.ok(!o.findesLibres.includes('2026-11-13'));
   assert.equal(o.findesTomados30, 1);
 });
+
+test('normalizarEventoWeb: acepta los eventos de la web y limpia los datos', async () => {
+  const { normalizarEventoWeb } = await import('./webAnalytics.service.js');
+  assert.deepEqual(
+    normalizarEventoWeb({ tipo: 'conversion', categoria: 'takeaway', valor: 45000, sessionId: 'abc', pagina: '/take-away' }),
+    { tipo: 'conversion', categoria: 'takeaway', valor: 45000, sessionId: 'abc', pagina: '/take-away', origen: 'web-v2' },
+  );
+  assert.equal(normalizarEventoWeb({ tipo: 'page_view', categoria: 'cava' }).valor, null);
+  assert.equal(normalizarEventoWeb({ tipo: 'page_view', categoria: 'cava', valor: 'x' }).valor, null);
+  assert.equal(normalizarEventoWeb({ tipo: 'page_view', categoria: 'home', sessionId: 'x'.repeat(200) }).sessionId.length, 64);
+});
+
+test('normalizarEventoWeb: rechaza tipos o categorías fuera de la lista', async () => {
+  const { normalizarEventoWeb } = await import('./webAnalytics.service.js');
+  assert.equal(normalizarEventoWeb({ tipo: 'hackeo', categoria: 'home' }), null);
+  assert.equal(normalizarEventoWeb({ tipo: 'page_view', categoria: 'otra' }), null);
+  assert.equal(normalizarEventoWeb(null), null);
+  assert.equal(normalizarEventoWeb('texto'), null);
+});

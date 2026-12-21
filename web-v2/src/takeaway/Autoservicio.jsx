@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { pesos } from '../api.js';
+import * as medir from '../tracking.js';
 import { familias, infoPicada } from './picadas.js';
 import { vaCon, esVino, esBebida, cepaDeVino, tipoVino, colorCepa, etiquetaCepa } from './maridaje.js';
 import Foto from './Foto.jsx';
@@ -176,7 +177,7 @@ function PicadaCard({ familia, cantidadPicada, onPicada }) {
       <div className="ta-story__ov">
         {vars.length > 1 && (
           <div className="ta-pseg" role="group" aria-label={`Tamaño de ${familia.nombre}`}>
-            {vars.map((v, k) => <button key={v.p.id} type="button" aria-pressed={k === i} onClick={() => setI(k)}>Para {v.personas}</button>)}
+            {vars.map((v, k) => <button key={v.p.id} type="button" aria-pressed={k === i} onClick={() => { setI(k); medir.verPicada({ id: v.p.id, nombre: `${familia.nombre} · Para ${v.personas}`, precio: v.p.precio }); }}>Para {v.personas}</button>)}
           </div>
         )}
         <h3 className="ta-h3">{familia.nombre}</h3>

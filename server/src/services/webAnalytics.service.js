@@ -204,3 +204,36 @@ export async function analyticsPeriodo({ desde, hasta }, { now = new Date() } = 
     }, hoy),
   };
 }
+
+// ── Alta de eventos desde la web v2 ──────────────────────────────────────
+// La web vieja escribía selvaggio_analytics_eventos directo en Firestore; la v2
+// no tiene Firebase y manda acá (POST /api/public/analytics, por sendBeacon).
+// Lista cerrada de tipos y categorías: es un endpoint público.
+
+export const TIPOS_EVENTO_WEB = new Set([
+  'page_view', 'view_content', 'checkout_iniciado', 'conversion', 'add_to_cart',
+  'click_reservar_mesa', 'click_reservar_cava', 'click_take_away',
+]);
+export const CATEGORIAS_EVENTO_WEB = new Set(['home', 'mesa', 'cava', 'takeaway']);
+
+/** Valida y normaliza un evento de la web; null si no es válido. */
+export function normalizarEventoWeb(body) {
+  const b = body && typeof body === 'object' ? body : {};
+  if (!TIPOS_EVENTO_WEB.has(b.tipo) || !CATEGORIAS_EVENTO_WEB.has(b.categoria)) return null;
+  const valor = Number(b.valor);
+  return {
+    tipo: b.tipo,
+    categoria: b.categoria,
+    valor: b.valor != null && b.valor !== '' && Number.isFinite(valor) && valor >= 0 && valor < 1e9 ? valor : null,
+    sessionId: typeof b.sessionId === 'string' ? b.sessionId.slice(0, 64) : null,
+    pagina: typeof b.pagina === 'string' ? b.pagina.slice(0, 120) : null,
+    origen: 'web-v2',
+  };
+}
+
+export async function registrarEventoWeb(body) {
+  const ev = normalizarEventoWeb(body);
+  if (!ev) throw Object.assign(new Error('Evento inválido'), { status: 400 });
+  await getDb().collection('selvaggio_analytics_eventos').add({ ...ev, timestamp: admin.firestore.FieldValue.serverTimestamp() });
+  return { ok: true };
+}
