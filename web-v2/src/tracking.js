@@ -60,6 +60,29 @@ export function evento(tipo, categoria, valor = null) {
   } catch { /* nunca interrumpe */ }
 }
 
+// Sesión de navegación (se borra al cerrar la pestaña): para los eventos "una vez por sesión".
+function sesionPestana() {
+  try {
+    let id = sessionStorage.getItem('selvaggio_sesion');
+    if (!id) { id = nuevoId(); sessionStorage.setItem('selvaggio_sesion', id); }
+    return id;
+  } catch { return null; }
+}
+function unaVezPorSesion(clave) {
+  try {
+    if (sessionStorage.getItem('mp_' + clave)) return false;
+    sessionStorage.setItem('mp_' + clave, '1');
+    return true;
+  } catch { return true; }
+}
+
+/** Nombre, apellido, email y WhatsApp completos (para Lead / InteresEvento). */
+export function datosCompletos(d = {}) {
+  return !!(String(d.nombre || '').trim() && String(d.apellido || '').trim()
+    && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(d.email || '').trim())
+    && String(d.telefono || '').replace(/\D/g, '').length >= 8);
+}
+
 // ── Páginas ──────────────────────────────────────────────────────────────
 
 // /reserva-cava y /reserva-mesas abren el formulario: su page_view lo cuenta verReserva().
@@ -108,6 +131,26 @@ export function precioEvento(e) {
  * @param {'mesa'|'cava'|'evento'} tipo
  * @param {{ id, personas, fecha, datos, evento?, sena? }} r
  */
+/**
+ * La Cava: completó nombre, apellido, email, WhatsApp, personas y eligió fecha.
+ * No espera al envío. Una vez por sesión.
+ */
+export function leadCava({ personas, fecha, datos }) {
+  if (!unaVezPorSesion('cava_lead')) return;
+  identificar(datos);
+  meta('Lead', { content_category: 'cava', personas, fecha }, `cava_lead_${sesionPestana()}`);
+}
+
+/** Evento con seña: completó los datos, personas y eligió el evento. Una vez por sesión. */
+export function interesEvento({ evento: ev, personas, datos }) {
+  if (!unaVezPorSesion('evento_interes')) return;
+  identificar(datos);
+  metaCustom('InteresEvento', {
+    content_name: ev?.titulo || '', personas,
+    value: precioEvento(ev) * personas, currency: 'ARS', content_category: 'autoservicio',
+  }, `evento_interes_${sesionPestana()}`);
+}
+
 export function reservaHecha(tipo, { id, personas, fecha, datos, evento: ev, sena }) {
   identificar(datos);
   if (tipo === 'mesa') {
@@ -120,9 +163,8 @@ export function reservaHecha(tipo, { id, personas, fecha, datos, evento: ev, sen
     }, `evento_${id}`);
   } else if (tipo === 'cava') {
     evento('conversion', 'cava');
-    // En la web el comprobante de la seña es obligatorio para mandar el formulario:
-    // la consulta (Lead) y la reserva con seña (Schedule) se confirman juntas.
-    meta('Lead', { content_category: 'cava', personas, fecha }, `cava_lead_${id}`);
+    // El Lead sale al completar los datos (leadCava). Si confirmó antes de que saliera, sale ahora (una vez por sesión).
+    leadCava({ personas, fecha, datos });
     meta('Schedule', { content_category: 'cava', personas, fecha, value: num(sena), currency: 'ARS' }, `cava_reserva_${id}`);
   }
 }
@@ -178,13 +220,14 @@ export function pedidoHecho({ numeroPedido, total, lineas }, datos) {
 
 const ES_WHATSAPP = /^https?:\/\/(wa\.me|api\.whatsapp\.com|(www\.)?whatsapp\.com)\//i;
 
-// Sección del botón: take away, La Cava (incluye "Tu evento a medida") o autoservicio (el resto).
+// Sección del botón: take away, La Cava, "Tu evento a medida" o autoservicio (el resto).
 function seccionDe(el) {
   const marcada = el.closest('[data-medir]');
   if (marcada) return marcada.getAttribute('data-medir');
   if (window.location.pathname.startsWith('/take-away')) return 'takeaway';
   if (el.closest('#takeaway, #tk-modal')) return 'takeaway';
-  if (el.closest('#cava, #presu-modal')) return 'cava';
+  if (el.closest('#presu-modal')) return 'evento_medida';
+  if (el.closest('#cava')) return 'cava';
   return 'autoservicio';
 }
 
@@ -197,8 +240,6 @@ export function escucharWhatsApp() {
     const texto = a.getAttribute('aria-label') || a.querySelector('.t')?.textContent || (a.innerText || a.textContent || '').split('\n')[0];
     const boton = texto.replace(/[→↗]/g, '').replace(/\s+/g, ' ').trim().slice(0, 80);
     metaCustom('WhatsAppClick', { content_category: seccionDe(a), boton });
-    // "Cotizá tu evento" no pasa por el servidor: se manda por WhatsApp, ese toque es el envío.
-    if (a.id === 'presu-btn') meta('Lead', { content_category: 'evento_medida' }, `cotiza_${nuevoId()}`);
   };
   document.addEventListener('click', alClick, true);
   return () => document.removeEventListener('click', alClick, true);

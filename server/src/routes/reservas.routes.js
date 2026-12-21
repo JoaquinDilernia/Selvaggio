@@ -9,6 +9,7 @@ import { previewCupon, crearPedidoTakeaway, listarPedidosBot, catalogoPublico, h
 import { subirArchivo } from '../services/storage.service.js';
 import { galeriaPublica, prensaPublica, crearPostulacion, contenidoPublico } from '../services/webPublica.service.js';
 import { registrarEventoWeb } from '../services/webAnalytics.service.js';
+import { feedMeta } from '../services/metaFeed.js';
 import express from 'express';
 
 // Comprobantes: imagen (ya comprimida en el navegador) o PDF, hasta 10 MB.
@@ -141,6 +142,12 @@ async function conComprobante(req, pruebaV2, fn) {
 // y cupón se calculan acá con el catálogo.
 publicReservasRouter.post('/takeaway/cupon', handle(req => previewCupon(req.body ?? {})));
 publicReservasRouter.get('/takeaway/catalogo', handle(() => catalogoPublico()));
+// Feed del catálogo de Meta (CSV): pauta lo programa en el catálogo existente.
+publicReservasRouter.get('/takeaway/catalogo-meta.csv', async (req, res) => {
+  try {
+    res.type('text/csv; charset=utf-8').set('Cache-Control', 'public, max-age=900').send(await feedMeta());
+  } catch (err) { console.error('[feed meta]', err); res.status(500).send('Error interno'); }
+});
 publicReservasRouter.get('/takeaway/horarios', handle(req => horariosRetiro(req.query.fecha)));
 publicReservasRouter.post('/takeaway/cotizar', handle(req => cotizarPedido(req.body ?? {})));
 publicReservasRouter.post('/takeaway/pedidos', altaRateLimit, handle(req => crearPedidoTakeaway(req.body ?? {}, { pruebaV2: esV2EnPrueba(req) })));

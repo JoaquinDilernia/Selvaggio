@@ -159,6 +159,17 @@ export default function ReservaModal({ tipo: tipoInicial = 'mesa', eventoInicial
   const [listo, setListo] = useState(null);
   const caja = useRef(null);
 
+  // Lead (La Cava) e InteresEvento (evento con seña) apenas están los datos completos,
+  // sin esperar al envío. Con una pausa para no tomar un email a medio escribir.
+  useEffect(() => {
+    if (!medir.datosCompletos(datos)) return undefined;
+    const ev = eventos?.find(e => e.id === evId);
+    const t = setTimeout(() => {
+      if (tipo === 'cava' && fecha) medir.leadCava({ personas: pers, fecha, datos });
+      else if (tipo === 'evento' && ev?.esPago === true) medir.interesEvento({ evento: ev, personas: pers, datos });
+    }, 1500);
+    return () => clearTimeout(t);
+  }, [tipo, datos, pers, fecha, evId, eventos]);
   // Config de capacidad y agenda: una vez al abrir.
   useEffect(() => {
     let vivo = true;
