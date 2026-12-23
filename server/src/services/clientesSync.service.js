@@ -17,9 +17,15 @@ import { invalidateCustomersCache } from './customer.service.js';
 const CUSTOMERS = 'bot-selvaggio_customers';
 const TAG_WEB = 'Cliente web';
 const INTERVALO_MS = 15 * 60 * 1000;
+// La pasada completa relee todos los contactos (miles de lecturas): al
+// arrancar, una vez por día y con el botón del panel. Las de cada 15 min leen
+// solo los contactos cuya ficha web cambió desde la pasada anterior.
+const COMPLETA_MS = 24 * 60 * 60 * 1000;
 
 let ultima = { at: 0, resultado: null };
 let enCurso = null;
+let ultimaCompleta = 0;
+const vistos = new Map(); // teléfono → ficha web ya copiada (serializada)
 
 const fechaCreible = (f) => /^\d{4}-\d{2}-\d{2}$/.test(f || '')
   && +f.slice(0, 4) >= 1920 && +f.slice(0, 4) <= new Date().getFullYear() - 10;
@@ -40,16 +46,23 @@ function snapshotWeb(c) {
   };
 }
 
-async function sincronizar() {
-  const db = getDb();
-  const [web, botSnap] = await Promise.all([clientesWebPorTelefono(), db.collection(CUSTOMERS).get()]);
-  const bot = new Map(botSnap.docs.map(d => [d.id, d.data()]));
+/** Copia las fichas web a los contactos. `vistos` recuerda lo ya copiado. */
+export async function copiarFichas({ db, web, vistos, completa }) {
+  const huellas = new Map([...web].map(([tel, c]) => [tel, estable(snapshotWeb(c))]));
+  const cambiados = completa ? [...web] : [...web].filter(([tel]) => vistos.get(tel) !== huellas.get(tel));
+  if (!cambiados.length) return { creados: 0, actualizados: 0 };
+
+  const col = db.collection(CUSTOMERS);
+  const botDocs = completa
+    ? (await col.get()).docs
+    : (await db.getAll(...cambiados.map(([tel]) => col.doc(tel)))).filter(d => d.exists);
+  const bot = new Map(botDocs.map(d => [d.id, d.data()]));
 
   let creados = 0; let actualizados = 0;
   let batch = db.batch(); let ops = 0;
   const flush = async () => { if (ops) { await batch.commit(); batch = db.batch(); ops = 0; } };
 
-  for (const [tel, c] of web) {
+  for (const [tel, c] of cambiados) {
     const actual = bot.get(tel);
     const snap = snapshotWeb(c);
     if (actual?.web && estable(actual.web) === estable(snap)) continue; // sin cambios
@@ -77,15 +90,25 @@ async function sincronizar() {
     if (++ops >= 400) await flush();
   }
   await flush();
+  // Recién acá: si algo falló, la próxima pasada lo vuelve a intentar.
+  for (const [tel] of cambiados) vistos.set(tel, huellas.get(tel));
+  return { creados, actualizados };
+}
+
+async function sincronizar({ completa }) {
+  completa ||= Date.now() - ultimaCompleta >= COMPLETA_MS;
+  const web = await clientesWebPorTelefono();
+  const { creados, actualizados } = await copiarFichas({ db: getDb(), web, vistos, completa });
+  if (completa) ultimaCompleta = Date.now();
   if (creados || actualizados) invalidateCustomersCache();
   return { clientesWeb: web.size, creados, actualizados, at: new Date().toISOString() };
 }
 
-/** Corre la sincronización (una a la vez). `forzar` ignora el intervalo. */
-export async function sincronizarClientesWeb({ forzar = false } = {}) {
+/** Corre la sincronización (una a la vez). `forzar` ignora el intervalo; `completa` relee todos los contactos. */
+export async function sincronizarClientesWeb({ forzar = false, completa = false } = {}) {
   if (!forzar && ultima.resultado && Date.now() - ultima.at < INTERVALO_MS) return ultima.resultado;
   if (!enCurso) {
-    enCurso = sincronizar()
+    enCurso = sincronizar({ completa })
       .then(r => { ultima = { at: Date.now(), resultado: r }; console.log('[clientes-sync]', JSON.stringify(r)); return r; })
       .finally(() => { enCurso = null; });
   }

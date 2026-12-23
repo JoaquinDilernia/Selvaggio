@@ -13,6 +13,8 @@ import styles from './Dashboard.module.css';
 
 const TYPING_MS = 800;
 const POLL_MS = 60000;
+// La semana relee más de 1.000 conversaciones: en el refresco solo, cada 10 min.
+const WEEK_POLL_MS = 10 * 60000;
 const FEED_ICON = { ok: '✓', handoff: '↪', agent: '👤', bot: '💬' };
 
 function greeting() {
@@ -77,20 +79,22 @@ export default function Dashboard() {
   const firstLoad = useFirstLoad(loading);
 
   const loadingRef = useRef(false);
-  const load = useCallback(async () => {
+  const weekAtRef = useRef(0);
+  const load = useCallback(async ({ auto = false } = {}) => {
     if (loadingRef.current) return; // no superponer cargas (botón + polling)
     loadingRef.current = true;
     setRefreshing(true);
+    const conSemana = !auto || Date.now() - weekAtRef.current >= WEEK_POLL_MS;
     try {
       const [dayRes, weekRes, convsRes, areasRes, usersRes] = await Promise.all([
         authFetch(BASE_URL + '/api/stats?period=day'),
-        authFetch(BASE_URL + '/api/stats?period=week'),
+        conSemana ? authFetch(BASE_URL + '/api/stats?period=week') : null,
         authFetch(BASE_URL + '/api/conversations'),
         authFetch(BASE_URL + '/api/areas').catch(() => null),
         authFetch(BASE_URL + '/api/auth/users').catch(() => null),
       ]);
-      if (!dayRes.ok || !weekRes.ok || !convsRes.ok) throw new Error('No se pudo cargar el resumen');
-      const [dayData, weekData, convsData] = await Promise.all([dayRes.json(), weekRes.json(), convsRes.json()]);
+      if (!dayRes.ok || (weekRes && !weekRes.ok) || !convsRes.ok) throw new Error('No se pudo cargar el resumen');
+      const [dayData, weekData, convsData] = await Promise.all([dayRes.json(), weekRes?.json(), convsRes.json()]);
       const areasData = areasRes?.ok ? await areasRes.json() : { areas: [] };
       const users = usersRes?.ok ? await usersRes.json() : [];
       const loadedAreas = areasData.areas ?? [];
@@ -100,7 +104,7 @@ export default function Dashboard() {
       setAreas(loadedAreas);
       setNameMap(map);
       setStats(dayData);
-      setWeek(weekData);
+      if (weekRes) { setWeek(weekData); weekAtRef.current = Date.now(); }
       setConvs(convsData.conversations ?? []);
       setError(false);
     } catch {
@@ -117,7 +121,7 @@ export default function Dashboard() {
   // Refresco silencioso cada 60 s (no reanima: los números ya contaron una vez).
   // Con la pestaña oculta se saltea el tick.
   useEffect(() => {
-    const t = setInterval(() => { if (!document.hidden) load(); }, POLL_MS);
+    const t = setInterval(() => { if (!document.hidden) load({ auto: true }); }, POLL_MS);
     return () => clearInterval(t);
   }, [load]);
 

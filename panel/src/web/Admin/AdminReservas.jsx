@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { filasInvitaciones, filasCava, filasMesas, descargarExcel } from './exportarReservas';
-import { collection, getDocs, addDoc, deleteDoc, doc, updateDoc } from 'firebase/firestore';
+import { collection, onSnapshot, addDoc, deleteDoc, doc, updateDoc } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import './AdminReservas.css';
 
@@ -35,23 +35,6 @@ function AdminReservas() {
     invitadoPor: 'Sofi', planCanje: '1', contenidoAcordado: ''
   });
 
-  useEffect(() => { fetchData(); }, []);
-
-  useEffect(() => {
-    const interval = setInterval(() => fetchData(true), 30000);
-    return () => clearInterval(interval);
-  }, []);
-
-  const fetchData = async (silent = false) => {
-    if (!silent) setLoading(true);
-    try {
-      await Promise.all([fetchReservasCava(), fetchReservasMesas(), fetchInvitaciones()]);
-    } catch (error) {
-      console.error('Error al cargar datos:', error);
-    } finally {
-      if (!silent) setLoading(false);
-    }
-  };
 
   const sortByFecha = (data, campoFecha = 'fecha') =>
     data.sort((a, b) => {
@@ -59,32 +42,34 @@ function AdminReservas() {
       return (a[campoFecha] + (a.horario || '00:00')).localeCompare(b[campoFecha] + (b.horario || '00:00'));
     });
 
-  const fetchReservasCava = async () => {
-    try {
-      const snapshot = await getDocs(collection(db, 'selvaggio_reservas_cava'));
-      setReservasCava(sortByFecha(snapshot.docs.map(d => ({ id: d.id, ...d.data() }))));
-    } catch (error) { setReservasCava([]); }
-  };
-
-  const fetchReservasMesas = async () => {
-    try {
-      const snapshot = await getDocs(collection(db, 'selvaggio_reservas_mesas'));
-      setReservasMesas(sortByFecha(snapshot.docs.map(d => ({ id: d.id, ...d.data() }))));
-    } catch (error) { setReservasMesas([]); }
-  };
-
-  const fetchInvitaciones = async () => {
-    try {
-      const snapshot = await getDocs(collection(db, 'selvaggio_invitaciones'));
-      setInvitaciones(sortByFecha(snapshot.docs.map(d => ({ id: d.id, ...d.data() })), 'dia'));
-    } catch (error) { setInvitaciones([]); }
-  };
+  // En vivo: Firestore manda solo lo que cambia. Antes se releían las tres
+  // colecciones enteras (~1.900 docs) cada 30 s por cada pestaña abierta.
+  // "Actualizar" vuelve a conectar (sirve si se cortó la escucha).
+  const [conexion, setConexion] = useState(0);
+  useEffect(() => {
+    setLoading(true);
+    const faltan = new Set(['selvaggio_reservas_cava', 'selvaggio_reservas_mesas', 'selvaggio_invitaciones']);
+    const llego = (col) => { faltan.delete(col); if (!faltan.size) setLoading(false); };
+    const escuchar = (col, guardar, campoFecha) => onSnapshot(collection(db, col), (snap) => {
+      guardar(sortByFecha(snap.docs.map(d => ({ id: d.id, ...d.data() })), campoFecha));
+      llego(col);
+    }, (error) => {
+      console.error(`Error al escuchar ${col}:`, error);
+      setToast({ message: 'Se cortó la conexión con las reservas: tocá Actualizar', type: 'error' });
+      llego(col);
+    });
+    const cortar = [
+      escuchar('selvaggio_reservas_cava', setReservasCava),
+      escuchar('selvaggio_reservas_mesas', setReservasMesas),
+      escuchar('selvaggio_invitaciones', setInvitaciones, 'dia'),
+    ];
+    return () => cortar.forEach(f => f());
+  }, [conexion]);
 
   const toggleArchivar = async (coleccion, id, archivar) => {
     try {
       await updateDoc(doc(db, coleccion, id), { archivada: archivar });
       setToast({ message: archivar ? 'Archivada' : 'Desarchivada', type: 'success' });
-      fetchData(true);
     } catch (error) {
       setToast({ message: 'Error al actualizar', type: 'error' });
     }
@@ -95,7 +80,6 @@ function AdminReservas() {
     try {
       await deleteDoc(doc(db, coleccion, id));
       setToast({ message: `${label} eliminada`, type: 'success' });
-      fetchData(true);
     } catch (error) {
       setToast({ message: 'Error al eliminar', type: 'error' });
     }
@@ -147,7 +131,6 @@ function AdminReservas() {
       setToast({ message: 'Reserva actualizada', type: 'success' });
       setEditingReserva(null);
       setEditForm({});
-      fetchData(true);
     } catch (error) {
       setToast({ message: 'Error al actualizar', type: 'error' });
     }
@@ -261,7 +244,7 @@ function AdminReservas() {
       <div className="ar__header">
         <h2 className="ar__title">Reservas</h2>
         <div className="ar__actions">
-          <button onClick={() => fetchData()} className="ar__btn-refresh">↻ Actualizar</button>
+          <button onClick={() => setConexion(n => n + 1)} className="ar__btn-refresh">↻ Actualizar</button>
           <button onClick={exportar} className="ar__btn-refresh" disabled={loading} title="Descarga en Excel lo que se ve en esta pestaña (tildá Archivadas para incluir el historial)">⬇ Descargar Excel</button>
           <label className="ar__check">
             <input type="checkbox" checked={mostrarArchivadas} onChange={(e) => setMostrarArchivadas(e.target.checked)} />

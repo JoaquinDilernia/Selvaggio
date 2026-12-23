@@ -230,14 +230,15 @@ export default function Campaigns() {
     if (data?.campaign?.status === 'draft') refreshPreview(data.campaign.segment ?? {});
   }
 
-  // Mientras se manda: cada 10 s; esperando cupo o pausada: cada 30 s.
+  // Cada refresco relee todos los envíos de la difusión: mandando, cada 30 s;
+  // esperando cupo o pausada, cada 2 min; con la pestaña oculta, nada.
   useEffect(() => {
     clearInterval(pollRef.current);
     const status = detail?.campaign?.status;
     if (IN_PROGRESS.has(status)) {
-      const every = status === 'sending' ? 10000 : 30000;
+      const every = status === 'sending' ? 30000 : 120000;
       const id = detail.campaign.id;
-      pollRef.current = setInterval(() => { fetchDetail(id); }, every);
+      pollRef.current = setInterval(() => { if (!document.hidden) fetchDetail(id); }, every);
     }
     return () => clearInterval(pollRef.current);
   }, [detail?.campaign?.status, detail?.campaign?.id]);

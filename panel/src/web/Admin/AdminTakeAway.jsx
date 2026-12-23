@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import {
-  collection, getDocs, addDoc, deleteDoc, doc, getDoc, setDoc, updateDoc, serverTimestamp
+  collection, getDocs, onSnapshot, addDoc, deleteDoc, doc, getDoc, setDoc, updateDoc, serverTimestamp
 } from 'firebase/firestore';
 import { Toast, CampoFoto, CampoDescripcion, CamposAclaraciones, CampoEtiqueta } from './twComunes.jsx';
 import AutoservicioTW from './AutoservicioTW.jsx';
@@ -29,31 +29,29 @@ function PedidosTW() {
   const [toast, setToast] = useState(null);
   const [filtro, setFiltro] = useState('activos');
 
+  // En vivo: solo se leen los pedidos que cambian. "Actualizar" reconecta.
+  const [conexion, setConexion] = useState(0);
   useEffect(() => {
-    fetchPedidos();
-    const interval = setInterval(() => fetchPedidos(true), 30000);
-    return () => clearInterval(interval);
-  }, []);
-
-  const fetchPedidos = async (silent = false) => {
-    if (!silent) setLoading(true);
-    try {
-      const snap = await getDocs(collection(db, 'selvaggio_takeaway_pedidos'));
+    setLoading(true);
+    return onSnapshot(collection(db, 'selvaggio_takeaway_pedidos'), (snap) => {
       setPedidos(snap.docs.map(d => ({ id: d.id, ...d.data() }))
         .sort((a, b) => {
           const ta = a.createdAt?.toDate?.() || new Date(a.createdAt || 0);
           const tb = b.createdAt?.toDate?.() || new Date(b.createdAt || 0);
           return tb - ta;
         }));
-    } catch {}
-    finally { if (!silent) setLoading(false); }
-  };
+      setLoading(false);
+    }, (error) => {
+      console.error('Error al escuchar pedidos:', error);
+      setToast({ message: 'Se cortó la conexión con los pedidos: tocá Actualizar', type: 'error' });
+      setLoading(false);
+    });
+  }, [conexion]);
 
   const cambiarEstado = async (pedidoId, nuevoEstado) => {
     try {
       await updateDoc(doc(db, 'selvaggio_takeaway_pedidos', pedidoId), { estado: nuevoEstado });
       setToast({ message: `Estado → ${ESTADO_LABEL[nuevoEstado]}`, type: 'success' });
-      fetchPedidos(true);
     } catch { setToast({ message: 'Error al actualizar', type: 'error' }); }
   };
 
@@ -62,7 +60,6 @@ function PedidosTW() {
     try {
       await deleteDoc(doc(db, 'selvaggio_takeaway_pedidos', pedidoId));
       setToast({ message: 'Pedido eliminado', type: 'success' });
-      fetchPedidos(true);
     } catch { setToast({ message: 'Error al eliminar', type: 'error' }); }
   };
 
@@ -119,7 +116,7 @@ function PedidosTW() {
             className={`atw__filter-btn${filtro === f.id ? ' atw__filter-btn--on' : ''}`}
             onClick={() => setFiltro(f.id)}>{f.label}</button>
         ))}
-        <button className="atw__refresh" onClick={() => fetchPedidos()}>↻ Actualizar</button>
+        <button className="atw__refresh" onClick={() => setConexion(n => n + 1)}>↻ Actualizar</button>
       </div>
 
       {loading ? <p className="atw__loading">Cargando pedidos…</p>

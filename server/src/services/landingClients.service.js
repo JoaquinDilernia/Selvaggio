@@ -1,5 +1,6 @@
 import { getDb } from './firebase.service.js';
 import { toWaContactId } from './phone.js';
+import { createLiveQuery } from './liveQuery.js';
 
 // Clientes que carga la LANDING (reservas de mesa/cava y take away) en
 // `selvaggio_clientes`. Ese doc lo escribe el front directo contra Firestore,
@@ -13,10 +14,10 @@ import { toWaContactId } from './phone.js';
 const COLLECTION = 'selvaggio_clientes';
 
 // Índice en memoria (teléfono canónico → cliente). Se pide en cada mensaje
-// entrante del bot, así que sin cache cada mensaje sería un scan completo de
-// la colección. 5 min de demora para ver una reserva nueva es aceptable.
-let _index = { at: 0, byPhone: null };
-const INDEX_TTL_MS = 5 * 60 * 1000;
+// entrante del bot: la colección se escucha (ver liveQuery.js) en vez de
+// releerla entera, y el índice se rearma solo cuando cambió algo.
+const clientesQuery = createLiveQuery(() => getDb().collection(COLLECTION), 'clientes-web');
+let _index = { docs: null, byPhone: null };
 
 function mapClient(id, data) {
   return {
@@ -48,16 +49,16 @@ function mergeClients(a, b) {
 }
 
 async function getIndex() {
-  if (_index.byPhone && Date.now() - _index.at < INDEX_TTL_MS) return _index.byPhone;
-  const snap = await getDb().collection(COLLECTION).get();
+  const docs = await clientesQuery.getDocs();
+  if (_index.docs === docs) return _index.byPhone;
   const byPhone = new Map();
-  for (const doc of snap.docs) {
+  for (const doc of docs) {
     const client = mapClient(doc.id, doc.data());
     const key = toWaContactId(client.telefono);
     if (!key) continue;
     byPhone.set(key, byPhone.has(key) ? mergeClients(byPhone.get(key), client) : client);
   }
-  _index = { at: Date.now(), byPhone };
+  _index = { docs, byPhone };
   return byPhone;
 }
 
@@ -76,8 +77,7 @@ export async function findLandingClient(contactId) {
 
 export { mergeClients as _mergeClientsForTest };
 
-/** Todos los clientes web indexados por teléfono canónico (refresca el índice). */
+/** Todos los clientes web indexados por teléfono canónico. */
 export async function clientesWebPorTelefono() {
-  _index = { at: 0, byPhone: null };
   return getIndex();
 }

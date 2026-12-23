@@ -35,7 +35,7 @@ router.get('/', async (req, res) => {
 // Fuerza la sincronización de clientes de la web → contactos.
 router.post('/sync-web', async (req, res) => {
   try {
-    res.json(await sincronizarClientesWeb({ forzar: true }));
+    res.json(await sincronizarClientesWeb({ forzar: true, completa: true }));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
