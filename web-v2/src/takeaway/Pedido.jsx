@@ -66,8 +66,9 @@ export default function Pedido({ catalogo, carrito, lineas, subtotal, armado, al
           {lineas.length > 0 && (
             <>
               <div className="ta-tot"><div className="ta-tot__big"><span>Total</span><span>{pesos(subtotal)}</span></div></div>
+              <p className="ta-mut ta-small">{catalogo.zonasEnvio.length > 0 ? 'Envío sin cargo en zona norte. Pagás al recibir o retirar.' : 'Pagás al retirar.'}</p>
               <p className="ta-mut ta-small">El descuento por efectivo y el cupón se aplican en el paso siguiente.</p>
-              <button type="button" className="ta-btn ta-btn--full" onClick={() => { medir.confirmarCarrito(lineasMeta(carrito), subtotal); setEtapa('datos'); }}>Confirmar pedido</button>
+              <button type="button" className="ta-btn ta-btn--full" onClick={() => { medir.confirmarCarrito(lineasMeta(carrito), subtotal); setEtapa('datos'); }}>Continuar</button>
             </>
           )}
           {armado && <button type="button" className="ta-back ta-reempezar" onClick={onReempezar}>↺ Volver a empezar</button>}

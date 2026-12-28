@@ -66,6 +66,8 @@ export default function TakeAway() {
   useEffect(cargar, [cargar]);
   useEffect(() => guardarCarrito(carrito), [carrito]);
   useEffect(() => () => clearTimeout(toastT.current), []);
+  // Con una hoja abierta el aviso taparía el título, "Volver" y la X.
+  useEffect(() => { if (hoja) setToast(null); }, [hoja]);
 
   // Si algo del carrito ya no está en el catálogo, se saca.
   useEffect(() => {

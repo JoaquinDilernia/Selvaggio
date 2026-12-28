@@ -193,7 +193,7 @@ export function agregarAlCarrito({ id, nombre, precio }) {
   });
 }
 
-/** Toca "Confirmar pedido" en el carrito. lineas: [{ id, cantidad }]. */
+/** Toca "Continuar" en el carrito. lineas: [{ id, cantidad }]. */
 export function confirmarCarrito(lineas, totalCarrito) {
   evento('checkout_iniciado', 'takeaway');
   meta('InitiateCheckout', {

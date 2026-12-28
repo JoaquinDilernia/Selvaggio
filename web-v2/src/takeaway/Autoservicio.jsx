@@ -173,8 +173,10 @@ function PicadaCard({ familia, cantidadPicada, onPicada }) {
   const incluye = [vinos && `${vinos} ${vinos === 1 ? 'botella' : 'botellas'} de vino`, p.presentacion].filter(Boolean).join(' · ');
   return (
     <article className="ta-story">
-      {p.imagen ? <img src={p.imagen} alt="" loading="lazy" /> : <span className="ta-sinfoto ta-story__sin" aria-hidden="true" />}
-      <div className="ta-story__ov">
+      <div className="ta-story__ph">
+        {p.imagen ? <img src={p.imagen} alt="" loading="lazy" /> : <span className="ta-sinfoto ta-story__sin" aria-hidden="true" />}
+      </div>
+      <div className="ta-story__bd">
         {vars.length > 1 && (
           <div className="ta-pseg" role="group" aria-label={`Tamaño de ${familia.nombre}`}>
             {vars.map((v, k) => <button key={v.p.id} type="button" aria-pressed={k === i} onClick={() => { setI(k); medir.verPicada({ id: v.p.id, nombre: `${familia.nombre} · Para ${v.personas}`, precio: v.p.precio }); }}>Para {v.personas}</button>)}
